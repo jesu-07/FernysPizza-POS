@@ -1,0 +1,128 @@
+.root-pane {
+	-fx-background-color: #F6F3EE;
+	-fx-font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.topbar {
+	-fx-background-color: #231F20;
+	-fx-border-color: #C84B31;
+	-fx-border-width: 0 0 3 0;
+}
+
+.brand-title {
+	-fx-text-fill: #FFF8F0;
+	-fx-font-size: 20px;
+	-fx-font-weight: bold;
+}
+
+.brand-subtitle {
+	-fx-text-fill: #D6CFC7;
+	-fx-font-size: 12px;
+}
+
+.badge-turno-cerrado {
+	-fx-background-color: #4A3B39;
+	-fx-text-fill: #FDECEC;
+	-fx-padding: 6 12 6 12;
+	-fx-background-radius: 14;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+
+.badge-conexion {
+	-fx-background-color: #1F5138;
+	-fx-text-fill: #E6F8EE;
+	-fx-padding: 6 12 6 12;
+	-fx-background-radius: 14;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+
+.badge-conexion-error {
+	-fx-background-color: #7D2323;
+	-fx-text-fill: #FDECEC;
+	-fx-padding: 6 12 6 12;
+	-fx-background-radius: 14;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+
+.sidebar {
+	-fx-background-color: #FFFFFF;
+	-fx-border-color: #E4DDD3;
+	-fx-border-width: 0 1 0 0;
+}
+
+.sidebar-section {
+	-fx-text-fill: #8C7E74;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+}
+
+.nav-btn {
+	-fx-background-color: transparent;
+	-fx-text-fill: #332E2C;
+	-fx-alignment: CENTER_LEFT;
+	-fx-padding: 10 14 10 14;
+	-fx-background-radius: 8;
+	-fx-font-size: 13px;
+	-fx-cursor: hand;
+}
+
+.nav-btn:hover {
+	-fx-background-color: #F4ECE4;
+}
+
+.nav-btn-active {
+	-fx-background-color: #C84B31;
+	-fx-text-fill: #FFFFFF;
+	-fx-font-weight: bold;
+	-fx-alignment: CENTER_LEFT;
+	-fx-padding: 10 14 10 14;
+	-fx-background-radius: 8;
+	-fx-font-size: 13px;
+	-fx-cursor: hand;
+}
+
+.content-area {
+	-fx-background-color: #F6F3EE;
+}
+
+.module-card {
+	-fx-background-color: #FFFFFF;
+	-fx-background-radius: 12;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 12;
+	-fx-padding: 24;
+}
+
+.page-title {
+	-fx-text-fill: #231F20;
+	-fx-font-size: 22px;
+	-fx-font-weight: bold;
+}
+
+.page-desc {
+	-fx-text-fill: #5E5651;
+	-fx-font-size: 14px;
+}
+
+.stat-card {
+	-fx-background-color: #FAF7F2;
+	-fx-background-radius: 10;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 10;
+	-fx-padding: 16;
+}
+
+.stat-label {
+	-fx-text-fill: #7B7069;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+}
+
+.stat-value {
+	-fx-text-fill: #C84B31;
+	-fx-font-size: 28px;
+	-fx-font-weight: bold;
+}

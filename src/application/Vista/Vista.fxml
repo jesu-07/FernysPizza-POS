@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane prefHeight="780.0" prefWidth="1260.0" styleClass="root-pane" stylesheets="@estilos.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="application.Controlador.CVista">
+   <top>
+      <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="topbar">
+         <padding>
+            <Insets bottom="12.0" left="20.0" right="20.0" top="12.0" />
+         </padding>
+         <children>
+            <VBox spacing="2.0">
+               <children>
+                  <Label styleClass="brand-title" text="Ferny's Pizza POS" />
+                  <Label styleClass="brand-subtitle" text="Sistema Punto de Venta Inteligente" />
+               </children>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="lblEstadoTurno" styleClass="badge-turno-cerrado" text="Turno: Cerrado" />
+            <Label fx:id="lblEstadoConexion" styleClass="badge-conexion" text="Access: Verificando..." />
+         </children>
+      </HBox>
+   </top>
+
+   <left>
+      <VBox prefWidth="230.0" spacing="8.0" styleClass="sidebar">
+         <padding>
+            <Insets bottom="18.0" left="14.0" right="14.0" top="18.0" />
+         </padding>
+         <children>
+            <Label styleClass="sidebar-section" text="OPERACIÓN DIARIA" />
+            <Button fx:id="btnNavInicio" maxWidth="1.7976931348623157E308" styleClass="nav-btn-active" text="Menú Inicial y Turno" />
+            <Button fx:id="btnNavDomicilio" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Pedidos Domicilio" />
+            <Button fx:id="btnNavLocal" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Pedidos Local" />
+            <Button fx:id="btnNavCotejo" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Tarjetas y Transf." />
+            <Button fx:id="btnNavDevoluciones" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Devoluciones" />
+
+            <Label styleClass="sidebar-section" text="CATÁLOGO Y CONTROL">
+               <VBox.margin>
+                  <Insets top="10.0" />
+               </VBox.margin>
+            </Label>
+            <Button fx:id="btnNavProductos" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Productos y Menú" />
+            <Button fx:id="btnNavInventario" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Inventario" />
+            <Button fx:id="btnNavCortes" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Historial y Cortes" />
+
+            <Label styleClass="sidebar-section" text="ANÁLISIS Y REPORTES">
+               <VBox.margin>
+                  <Insets top="10.0" />
+               </VBox.margin>
+            </Label>
+            <Button fx:id="btnNavReportes" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Reportes Jasper" />
+            <Button fx:id="btnNavIA" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Asistente IA" />
+         </children>
+      </VBox>
+   </left>
+
+   <center>
+      <StackPane styleClass="content-area">
+         <padding>
+            <Insets bottom="22.0" left="22.0" right="22.0" top="22.0" />
+         </padding>
+         <children>
+            <VBox fx:id="paneInicio" spacing="16.0" styleClass="module-card">
+               <children>
+                  <Label styleClass="page-title" text="Panel Principal — Ferny's Pizza" />
+                  <Label styleClass="page-desc" text="Arquitectura base MVC conectada a Microsoft Access mediante las clases oficiales del curso." wrapText="true" />
+                  <HBox spacing="14.0">
+                     <children>
+                        <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="CATEGORÍAS ACTIVAS" />
+                              <Label fx:id="lblTotalCategorias" styleClass="stat-value" text="0" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="SUBCATEGORÍAS" />
+                              <Label fx:id="lblTotalSubcategorias" styleClass="stat-value" text="0" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="PRODUCTOS EN MENÚ" />
+                              <Label fx:id="lblTotalProductos" styleClass="stat-value" text="0" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneDomicilio" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Pedidos a Domicilio" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 7: captura de teléfono con autocompletado, domicilio, repartidor, wizard de pizzas/extras, pago dividido y ticket." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneLocal" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Pedidos en Local" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 7: atención en mesa o para llevar, carrito, impuestos, descuentos, pago dividido y ticket." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneCotejo" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Cotejo de Tarjetas y Transferencias" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 6: conciliación de tickets físicos de terminal y transferencias por turno y fecha." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneDevoluciones" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Gestión de Devoluciones" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 8: consulta de ventas cerradas, devolución total o parcial, reposición automática de stock y comprobante." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneProductos" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Gestión de Productos, Categorías e Imágenes" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 4: CRUD de categorías, subcategorías, productos con tamaños/extras, imágenes y baja lógica." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneInventario" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Gestión de Inventario" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 5: existencias, entradas, salidas, ajustes, stock mínimo y alertas de inventario bajo." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneCortes" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Historial de Pedidos y Cortes de Caja" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 6: apertura/cierre de turno, arqueo contra cuaderno, gastos del turno y consulta de cortes." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneReportes" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Reportes JasperReports (.jrxml / PDF)" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Pasos 9 y 10: generación de los 13 reportes obligatorios con filtros, vista previa y exportación PDF." wrapText="true" />
+               </children>
+            </VBox>
+
+            <VBox fx:id="paneIA" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+               <children>
+                  <Label styleClass="page-title" text="Asistente Inteligente (IA)" />
+                  <Label styleClass="page-desc" text="Módulo reservado para Paso 8: recomendación inteligente, análisis de ventas o sugerencia de reabastecimiento con datos de Access." wrapText="true" />
+               </children>
+            </VBox>
+         </children>
+      </StackPane>
+   </center>
+</BorderPane>

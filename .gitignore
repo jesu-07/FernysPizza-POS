@@ -1,0 +1,8 @@
+bin/
+target/
+*.class
+*.log
+*.laccdb
+.settings/
+.DS_Store
+Thumbs.db

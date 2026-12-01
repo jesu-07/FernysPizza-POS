@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<classpath>
+	<classpathentry kind="src" path="src"/>
+	<classpathentry kind="con" path="org.eclipse.jdt.launching.JRE_CONTAINER"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.base.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.controls.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.fxml.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.graphics.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.media.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.swing.jar"/>
+	<classpathentry kind="lib" path="C:/JavaFX/javafx-sdk-21.0.12/lib/javafx.web.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/commons-lang3-3.8.1.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/commons-logging-1.2.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/hsqldb-2.5.0.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/jackcess-3.0.1.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/slf4j-api-2.0.6.jar"/>
+	<classpathentry kind="lib" path="C:/Libreria/JARs_Completos/ucanaccess-5.0.1.jar"/>
+	<classpathentry kind="output" path="bin"/>
+</classpath>
