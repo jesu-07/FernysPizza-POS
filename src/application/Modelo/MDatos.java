@@ -2,6 +2,8 @@ package application.Modelo;
 
 import java.io.File;
 import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -296,6 +298,240 @@ public class MDatos implements GestionDatos<Producto> {
 	public boolean cambiarEstadoRepartidor(int idRepartidor, boolean activo) {
 		return baseDatos.ejecutarActualizacion("UPDATE repartidores SET activo = ? WHERE id_repartidor = ?", activo,
 				idRepartidor);
+	}
+
+	// ==================== TURNOS, CORTE Y COTEJO ====================
+
+	public int obtenerIdUsuarioPorDefecto() {
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT TOP 1 id_usuario FROM usuarios WHERE activo = true ORDER BY id_usuario");
+		if (filas.isEmpty()) {
+			return 1;
+		}
+		return parseInt(filas.get(0)[0]);
+	}
+
+	public TurnoCorte obtenerTurnoAbierto() {
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT TOP 1 id_turno, id_usuario, cajero, fecha_apertura, fecha_cierre, fondo_inicial, gastos_turno, fondo_siguiente_dia, total_cuaderno, diferencia, estado, notas "
+						+ "FROM turnos_cortes WHERE estado = ? ORDER BY id_turno DESC",
+				"ABIERTO");
+		if (filas.isEmpty()) {
+			return null;
+		}
+		TurnoCorte turno = mapearTurno(filas.get(0));
+		calcularResumenTurno(turno);
+		return turno;
+	}
+
+	public TurnoCorte abrirTurno(String cajero, double fondoInicial) {
+		if (obtenerTurnoAbierto() != null) {
+			return null;
+		}
+		int idUsuario = obtenerIdUsuarioPorDefecto();
+		String cajeroFinal = (cajero == null || cajero.trim().isEmpty()) ? "Caja Principal" : cajero.trim();
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		int id = baseDatos.insertarYObtenerId("turnos_cortes",
+				"id_usuario, cajero, fecha_apertura, fondo_inicial, gastos_turno, fondo_siguiente_dia, total_cuaderno, diferencia, estado, notas",
+				new Object[] { idUsuario, cajeroFinal, ahora, fondoInicial, 0.0, 0.0, 0.0, 0.0, "ABIERTO", "" });
+		if (id <= 0) {
+			return null;
+		}
+		return obtenerTurnoAbierto();
+	}
+
+	public void calcularResumenTurno(TurnoCorte turno) {
+		if (turno == null) {
+			return;
+		}
+		ArrayList<String[]> ventas = baseDatos.consultarSql(
+				"SELECT id_venta, canal_venta, descuento, total, metodo_pago FROM ventas WHERE id_turno = ? AND estado <> ?",
+				turno.getId(), "CANCELADA");
+
+		int totalPedidos = ventas.size();
+		int dom = 0;
+		int loc = 0;
+		double descuentos = 0.0;
+		for (String[] v : ventas) {
+			String canal = v[1] == null ? "" : v[1].trim().toLowerCase();
+			if (canal.contains("domicilio")) {
+				dom++;
+			} else if (canal.contains("local")) {
+				loc++;
+			}
+			descuentos += parseDouble(v[2]);
+		}
+
+		ArrayList<String[]> pagos = baseDatos.consultarSql(
+				"SELECT p.id_venta, p.metodo_pago, p.monto, p.cambio "
+						+ "FROM pagos_venta p INNER JOIN ventas v ON p.id_venta = v.id_venta "
+						+ "WHERE v.id_turno = ? AND v.estado <> ?",
+				turno.getId(), "CANCELADA");
+
+		double ef = 0.0;
+		double tar = 0.0;
+		double tra = 0.0;
+		int cantTar = 0;
+		int cantTra = 0;
+
+		if (!pagos.isEmpty()) {
+			for (String[] p : pagos) {
+				String metodo = p[1] == null ? "" : p[1].trim().toLowerCase();
+				double monto = parseDouble(p[2]);
+				double cambio = parseDouble(p[3]);
+				if (metodo.contains("efectivo")) {
+					ef += Math.max(0.0, monto - cambio);
+				} else if (metodo.contains("tarjeta")) {
+					tar += monto;
+					cantTar++;
+				} else if (metodo.contains("transfer")) {
+					tra += monto;
+					cantTra++;
+				}
+			}
+		} else {
+			for (String[] v : ventas) {
+				double total = parseDouble(v[3]);
+				String metodo = v[4] == null ? "" : v[4].trim().toLowerCase();
+				if (metodo.contains("tarjeta")) {
+					tar += total;
+					cantTar++;
+				} else if (metodo.contains("transfer")) {
+					tra += total;
+					cantTra++;
+				} else {
+					ef += total;
+				}
+			}
+		}
+
+		turno.setPedidosCobrados(totalPedidos);
+		turno.setPedidosDomicilio(dom);
+		turno.setPedidosLocal(loc);
+		turno.setTotalDescuentos(descuentos);
+		turno.setVentasEfectivo(ef);
+		turno.setVentasTarjeta(tar);
+		turno.setVentasTransferencia(tra);
+		turno.setCantidadTarjeta(cantTar);
+		turno.setCantidadTransferencia(cantTra);
+	}
+
+	public boolean cerrarTurno(TurnoCorte turno, double gastosTurno, double fondoSiguienteDia,
+			double efectivoContado, double tarjetaCuaderno, double transferenciaCuaderno, String detalleGastos) {
+		if (turno == null) {
+			return false;
+		}
+		calcularResumenTurno(turno);
+		double efectivoEsperadoNeto = turno.getEfectivoEnCajaAntesGastos() - (gastosTurno + fondoSiguienteDia);
+		double diffEfectivo = efectivoContado - efectivoEsperadoNeto;
+		double diffTarjeta = tarjetaCuaderno - turno.getVentasTarjeta();
+		double diffTransf = transferenciaCuaderno - turno.getVentasTransferencia();
+		double totalCuaderno = efectivoContado + tarjetaCuaderno + transferenciaCuaderno;
+
+		String notasLimpias = (detalleGastos == null || detalleGastos.trim().isEmpty()) ? "Sin gastos adicionales"
+				: detalleGastos.trim();
+		String resumenNotas = String.format(
+				"%s | Efec: $%.2f (dif %+.2f) | Tarj: $%.2f (dif %+.2f) | Transf: $%.2f (dif %+.2f)",
+				notasLimpias, efectivoContado, diffEfectivo, tarjetaCuaderno, diffTarjeta, transferenciaCuaderno,
+				diffTransf);
+		if (resumenNotas.length() > 250) {
+			resumenNotas = resumenNotas.substring(0, 250);
+		}
+
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		boolean ok = baseDatos.ejecutarActualizacion(
+				"UPDATE turnos_cortes SET fecha_cierre = ?, gastos_turno = ?, fondo_siguiente_dia = ?, total_cuaderno = ?, diferencia = ?, estado = ?, notas = ? WHERE id_turno = ?",
+				ahora, gastosTurno, fondoSiguienteDia, totalCuaderno, diffEfectivo, "CERRADO", resumenNotas,
+				turno.getId());
+		if (ok) {
+			turno.setFechaCierre(ahora.toString());
+			turno.setGastosTurno(gastosTurno);
+			turno.setFondoSiguienteDia(fondoSiguienteDia);
+			turno.setTotalCuaderno(totalCuaderno);
+			turno.setDiferencia(diffEfectivo);
+			turno.setEstado("CERRADO");
+			turno.setNotas(resumenNotas);
+		}
+		return ok;
+	}
+
+	public List<TurnoCorte> listarCortesCerrados(LocalDate fechaFiltro) {
+		List<TurnoCorte> lista = new ArrayList<>();
+		ArrayList<String[]> filas;
+		if (fechaFiltro != null) {
+			Timestamp inicio = Timestamp.valueOf(fechaFiltro.atStartOfDay());
+			Timestamp fin = Timestamp.valueOf(fechaFiltro.plusDays(1).atStartOfDay());
+			filas = baseDatos.consultarSql(
+					"SELECT id_turno, id_usuario, cajero, fecha_apertura, fecha_cierre, fondo_inicial, gastos_turno, fondo_siguiente_dia, total_cuaderno, diferencia, estado, notas "
+							+ "FROM turnos_cortes WHERE estado = ? AND fecha_apertura >= ? AND fecha_apertura < ? ORDER BY id_turno DESC",
+					"CERRADO", inicio, fin);
+		} else {
+			filas = baseDatos.consultarSql(
+					"SELECT id_turno, id_usuario, cajero, fecha_apertura, fecha_cierre, fondo_inicial, gastos_turno, fondo_siguiente_dia, total_cuaderno, diferencia, estado, notas "
+							+ "FROM turnos_cortes WHERE estado = ? ORDER BY id_turno DESC",
+					"CERRADO");
+		}
+		for (String[] f : filas) {
+			TurnoCorte t = mapearTurno(f);
+			calcularResumenTurno(t);
+			lista.add(t);
+		}
+		return lista;
+	}
+
+	public List<TurnoCorte> listarTurnosPorFecha(LocalDate fecha) {
+		List<TurnoCorte> lista = new ArrayList<>();
+		if (fecha == null) {
+			return lista;
+		}
+		Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+		Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT id_turno, id_usuario, cajero, fecha_apertura, fecha_cierre, fondo_inicial, gastos_turno, fondo_siguiente_dia, total_cuaderno, diferencia, estado, notas "
+						+ "FROM turnos_cortes WHERE fecha_apertura >= ? AND fecha_apertura < ? ORDER BY id_turno DESC",
+				inicio, fin);
+		for (String[] f : filas) {
+			lista.add(mapearTurno(f));
+		}
+		return lista;
+	}
+
+	public List<PagoCotejo> listarPagosCotejo(LocalDate fecha, Integer idTurno, String metodoFiltro) {
+		List<PagoCotejo> lista = new ArrayList<>();
+		if (fecha == null) {
+			return lista;
+		}
+		Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+		Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+
+		StringBuilder sql = new StringBuilder(
+				"SELECT p.id_pago, p.id_venta, v.folio, p.fecha_pago, v.nombre_cliente_pedido, v.canal_venta, p.metodo_pago, p.monto, v.id_turno "
+						+ "FROM pagos_venta p INNER JOIN ventas v ON p.id_venta = v.id_venta "
+						+ "WHERE v.estado <> ? AND p.fecha_pago >= ? AND p.fecha_pago < ? AND p.metodo_pago = ?");
+		List<Object> params = new ArrayList<>();
+		params.add("CANCELADA");
+		params.add(inicio);
+		params.add(fin);
+		params.add(metodoFiltro);
+
+		if (idTurno != null && idTurno > 0) {
+			sql.append(" AND v.id_turno = ?");
+			params.add(idTurno);
+		}
+		sql.append(" ORDER BY p.id_pago DESC");
+
+		ArrayList<String[]> filas = baseDatos.consultarSql(sql.toString(), params.toArray());
+		for (String[] f : filas) {
+			lista.add(new PagoCotejo(parseInt(f[0]), parseInt(f[1]), f[2], f[3],
+					(f[4] == null || f[4].isBlank()) ? "Cliente" : f[4],
+					(f[5] == null || f[5].isBlank()) ? "Local" : f[5], f[6], parseDouble(f[7]), parseInt(f[8])));
+		}
+		return lista;
+	}
+
+	private TurnoCorte mapearTurno(String[] f) {
+		return new TurnoCorte(parseInt(f[0]), parseInt(f[1]), f[2], f[3], f[4], parseDouble(f[5]), parseDouble(f[6]),
+				parseDouble(f[7]), parseDouble(f[8]), parseDouble(f[9]), f[10], f[11]);
 	}
 
 	// ==================== UTILIDADES PRIVADAS ====================

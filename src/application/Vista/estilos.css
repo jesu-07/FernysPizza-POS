@@ -215,3 +215,30 @@
 	-fx-font-size: 12px;
 	-fx-font-weight: bold;
 }
+
+.turno-hero-box {
+	-fx-background-color: #FAF7F2;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 10;
+	-fx-background-radius: 10;
+	-fx-padding: 14 16 14 16;
+}
+
+.badge-turno-abierto {
+	-fx-background-color: #1F5138;
+	-fx-text-fill: #E6F8EE;
+	-fx-padding: 6 12 6 12;
+	-fx-background-radius: 14;
+	-fx-font-weight: bold;
+	-fx-font-size: 12px;
+}
+
+.nav-btn-locked {
+	-fx-background-color: transparent;
+	-fx-text-fill: #9E948C;
+	-fx-alignment: CENTER_LEFT;
+	-fx-padding: 10 14 10 14;
+	-fx-background-radius: 8;
+	-fx-font-size: 13px;
+	-fx-opacity: 0.65;
+}

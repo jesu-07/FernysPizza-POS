@@ -2,20 +2,25 @@ package application.Controlador;
 
 import application.Modelo.Categoria;
 import application.Modelo.ExtraCatalogo;
+import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
 import application.Modelo.Subcategoria;
+import application.Modelo.TurnoCorte;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 public class CVista {
@@ -29,6 +34,14 @@ public class CVista {
 	private Label lblTotalSubcategorias;
 	@FXML
 	private Label lblTotalProductos;
+	@FXML
+	private Label lblInicioTurnoDetalle;
+	@FXML
+	private Label lblInicioVentasTurno;
+	@FXML
+	private Button btnInicioAbrirTurno;
+	@FXML
+	private Button btnInicioIrCorte;
 
 	@FXML
 	private Button btnNavInicio;
@@ -721,5 +734,407 @@ public class CVista {
 
 	public Button getBtnRepBajaLogica() {
 		return btnRepBajaLogica;
+	}
+
+	@FXML
+	private DatePicker dpFechaCotejo;
+	@FXML
+	private Button btnCotejoHoy;
+	@FXML
+	private ComboBox<TurnoCorte> cmbTurnoCotejo;
+	@FXML
+	private Button btnRefrescarCotejo;
+	@FXML
+	private Label lblCotejoTotalTarjeta;
+	@FXML
+	private Label lblCotejoTotalTransfer;
+	@FXML
+	private Label lblCotejoTotalElectronico;
+	@FXML
+	private TextField txtTicketsFisicosTarjeta;
+	@FXML
+	private Label lblCotejoMatchTarjeta;
+	@FXML
+	private TextField txtTicketsFisicosTransfer;
+	@FXML
+	private Label lblCotejoMatchTransfer;
+	@FXML
+	private TableView<PagoCotejo> tblCotejoTarjeta;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTarFolio;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTarHora;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTarCliente;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTarCanal;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTarMonto;
+	@FXML
+	private TableView<PagoCotejo> tblCotejoTransfer;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTraFolio;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTraHora;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTraCliente;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTraCanal;
+	@FXML
+	private TableColumn<PagoCotejo, String> colTraMonto;
+
+	@FXML
+	private TabPane tabPaneCortes;
+	@FXML
+	private VBox boxAbrirTurno;
+	@FXML
+	private TextField txtTurnoCajero;
+	@FXML
+	private TextField txtTurnoFondoInicial;
+	@FXML
+	private Button btnAbrirTurno;
+	@FXML
+	private HBox boxCerrarTurno;
+	@FXML
+	private Label lblTurnoInfoApertura;
+	@FXML
+	private Label lblTurnoPedidos;
+	@FXML
+	private Label lblTurnoFondoInicial;
+	@FXML
+	private Label lblTurnoVentasEfec;
+	@FXML
+	private Label lblTurnoVentasTarj;
+	@FXML
+	private Label lblTurnoVentasTransf;
+	@FXML
+	private Label lblTurnoDescuentos;
+	@FXML
+	private Label lblTurnoTotalVendido;
+	@FXML
+	private Label lblTurnoEfectivoAntesGastos;
+	@FXML
+	private Button btnRefrescarTurno;
+	@FXML
+	private TextField txtCorteFondoSiguiente;
+	@FXML
+	private TextField txtCorteGastos;
+	@FXML
+	private TextField txtCorteDetalleGastos;
+	@FXML
+	private TextField txtCorteEfectivoContado;
+	@FXML
+	private TextField txtCorteTarjetaCuaderno;
+	@FXML
+	private TextField txtCorteTransferCuaderno;
+	@FXML
+	private Label lblCorteEsperadoNeto;
+	@FXML
+	private Label lblCorteDiffEfectivo;
+	@FXML
+	private Label lblCorteDiffTarjeta;
+	@FXML
+	private Label lblCorteDiffTransfer;
+	@FXML
+	private Button btnCerrarTurno;
+	@FXML
+	private DatePicker dpFiltroCortes;
+	@FXML
+	private Button btnFiltrarCortes;
+	@FXML
+	private Button btnVerTodosCortes;
+	@FXML
+	private Button btnVerTicketCorte;
+	@FXML
+	private TableView<TurnoCorte> tblCortes;
+	@FXML
+	private TableColumn<TurnoCorte, Number> colCorteId;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteFecha;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteCajero;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteFondo;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteVendido;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteGastos;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteDiferencia;
+	@FXML
+	private TableColumn<TurnoCorte, String> colCorteEstado;
+	@FXML
+	private TextArea txtAreaCorteDetalle;
+
+	public Label getLblInicioTurnoDetalle() {
+		return lblInicioTurnoDetalle;
+	}
+
+	public Label getLblInicioVentasTurno() {
+		return lblInicioVentasTurno;
+	}
+
+	public Button getBtnInicioAbrirTurno() {
+		return btnInicioAbrirTurno;
+	}
+
+	public Button getBtnInicioIrCorte() {
+		return btnInicioIrCorte;
+	}
+
+	public DatePicker getDpFechaCotejo() {
+		return dpFechaCotejo;
+	}
+
+	public Button getBtnCotejoHoy() {
+		return btnCotejoHoy;
+	}
+
+	public ComboBox<TurnoCorte> getCmbTurnoCotejo() {
+		return cmbTurnoCotejo;
+	}
+
+	public Button getBtnRefrescarCotejo() {
+		return btnRefrescarCotejo;
+	}
+
+	public Label getLblCotejoTotalTarjeta() {
+		return lblCotejoTotalTarjeta;
+	}
+
+	public Label getLblCotejoTotalTransfer() {
+		return lblCotejoTotalTransfer;
+	}
+
+	public Label getLblCotejoTotalElectronico() {
+		return lblCotejoTotalElectronico;
+	}
+
+	public TextField getTxtTicketsFisicosTarjeta() {
+		return txtTicketsFisicosTarjeta;
+	}
+
+	public Label getLblCotejoMatchTarjeta() {
+		return lblCotejoMatchTarjeta;
+	}
+
+	public TextField getTxtTicketsFisicosTransfer() {
+		return txtTicketsFisicosTransfer;
+	}
+
+	public Label getLblCotejoMatchTransfer() {
+		return lblCotejoMatchTransfer;
+	}
+
+	public TableView<PagoCotejo> getTblCotejoTarjeta() {
+		return tblCotejoTarjeta;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTarFolio() {
+		return colTarFolio;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTarHora() {
+		return colTarHora;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTarCliente() {
+		return colTarCliente;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTarCanal() {
+		return colTarCanal;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTarMonto() {
+		return colTarMonto;
+	}
+
+	public TableView<PagoCotejo> getTblCotejoTransfer() {
+		return tblCotejoTransfer;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTraFolio() {
+		return colTraFolio;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTraHora() {
+		return colTraHora;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTraCliente() {
+		return colTraCliente;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTraCanal() {
+		return colTraCanal;
+	}
+
+	public TableColumn<PagoCotejo, String> getColTraMonto() {
+		return colTraMonto;
+	}
+
+	public TabPane getTabPaneCortes() {
+		return tabPaneCortes;
+	}
+
+	public VBox getBoxAbrirTurno() {
+		return boxAbrirTurno;
+	}
+
+	public TextField getTxtTurnoCajero() {
+		return txtTurnoCajero;
+	}
+
+	public TextField getTxtTurnoFondoInicial() {
+		return txtTurnoFondoInicial;
+	}
+
+	public Button getBtnAbrirTurno() {
+		return btnAbrirTurno;
+	}
+
+	public HBox getBoxCerrarTurno() {
+		return boxCerrarTurno;
+	}
+
+	public Label getLblTurnoInfoApertura() {
+		return lblTurnoInfoApertura;
+	}
+
+	public Label getLblTurnoPedidos() {
+		return lblTurnoPedidos;
+	}
+
+	public Label getLblTurnoFondoInicial() {
+		return lblTurnoFondoInicial;
+	}
+
+	public Label getLblTurnoVentasEfec() {
+		return lblTurnoVentasEfec;
+	}
+
+	public Label getLblTurnoVentasTarj() {
+		return lblTurnoVentasTarj;
+	}
+
+	public Label getLblTurnoVentasTransf() {
+		return lblTurnoVentasTransf;
+	}
+
+	public Label getLblTurnoDescuentos() {
+		return lblTurnoDescuentos;
+	}
+
+	public Label getLblTurnoTotalVendido() {
+		return lblTurnoTotalVendido;
+	}
+
+	public Label getLblTurnoEfectivoAntesGastos() {
+		return lblTurnoEfectivoAntesGastos;
+	}
+
+	public Button getBtnRefrescarTurno() {
+		return btnRefrescarTurno;
+	}
+
+	public TextField getTxtCorteFondoSiguiente() {
+		return txtCorteFondoSiguiente;
+	}
+
+	public TextField getTxtCorteGastos() {
+		return txtCorteGastos;
+	}
+
+	public TextField getTxtCorteDetalleGastos() {
+		return txtCorteDetalleGastos;
+	}
+
+	public TextField getTxtCorteEfectivoContado() {
+		return txtCorteEfectivoContado;
+	}
+
+	public TextField getTxtCorteTarjetaCuaderno() {
+		return txtCorteTarjetaCuaderno;
+	}
+
+	public TextField getTxtCorteTransferCuaderno() {
+		return txtCorteTransferCuaderno;
+	}
+
+	public Label getLblCorteEsperadoNeto() {
+		return lblCorteEsperadoNeto;
+	}
+
+	public Label getLblCorteDiffEfectivo() {
+		return lblCorteDiffEfectivo;
+	}
+
+	public Label getLblCorteDiffTarjeta() {
+		return lblCorteDiffTarjeta;
+	}
+
+	public Label getLblCorteDiffTransfer() {
+		return lblCorteDiffTransfer;
+	}
+
+	public Button getBtnCerrarTurno() {
+		return btnCerrarTurno;
+	}
+
+	public DatePicker getDpFiltroCortes() {
+		return dpFiltroCortes;
+	}
+
+	public Button getBtnFiltrarCortes() {
+		return btnFiltrarCortes;
+	}
+
+	public Button getBtnVerTodosCortes() {
+		return btnVerTodosCortes;
+	}
+
+	public Button getBtnVerTicketCorte() {
+		return btnVerTicketCorte;
+	}
+
+	public TableView<TurnoCorte> getTblCortes() {
+		return tblCortes;
+	}
+
+	public TableColumn<TurnoCorte, Number> getColCorteId() {
+		return colCorteId;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteFecha() {
+		return colCorteFecha;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteCajero() {
+		return colCorteCajero;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteFondo() {
+		return colCorteFondo;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteVendido() {
+		return colCorteVendido;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteGastos() {
+		return colCorteGastos;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteDiferencia() {
+		return colCorteDiferencia;
+	}
+
+	public TableColumn<TurnoCorte, String> getColCorteEstado() {
+		return colCorteEstado;
+	}
+
+	public TextArea getTxtAreaCorteDetalle() {
+		return txtAreaCorteDetalle;
 	}
 }

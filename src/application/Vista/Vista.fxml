@@ -4,8 +4,10 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -82,6 +84,18 @@
                <children>
                   <Label styleClass="page-title" text="Panel Principal — Ferny's Pizza" />
                   <Label styleClass="page-desc" text="Arquitectura base MVC conectada a Microsoft Access mediante las clases oficiales del curso." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="turno-hero-box">
+                     <children>
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="CONTROL DE TURNO EN CAJA" />
+                              <Label fx:id="lblInicioTurnoDetalle" styleClass="page-desc" text="No hay un turno abierto actualmente. Abre turno con el fondo inicial para habilitar Domicilio y Local." wrapText="true" />
+                           </children>
+                        </VBox>
+                        <Button fx:id="btnInicioAbrirTurno" styleClass="btn-primary" text="Abrir Turno" />
+                        <Button fx:id="btnInicioIrCorte" managed="false" styleClass="btn-danger" text="Ir a Cerrar Turno / Corte" visible="false" />
+                     </children>
+                  </HBox>
                   <HBox spacing="14.0">
                      <children>
                         <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
@@ -100,6 +114,12 @@
                            <children>
                               <Label styleClass="stat-label" text="PRODUCTOS EN MENÚ" />
                               <Label fx:id="lblTotalProductos" styleClass="stat-value" text="0" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="VENTAS DEL TURNO" />
+                              <Label fx:id="lblInicioVentasTurno" styleClass="stat-value" text="\$0.00" />
                            </children>
                         </VBox>
                      </children>
@@ -121,10 +141,93 @@
                </children>
             </VBox>
 
-            <VBox fx:id="paneCotejo" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneCotejo" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
                   <Label styleClass="page-title" text="Cotejo de Tarjetas y Transferencias" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 6: conciliación de tickets físicos de terminal y transferencias por turno y fecha." wrapText="true" />
+                  <Label styleClass="page-desc" text="Compara tus tickets físicos de terminal y transferencias contra los pagos registrados en Access." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <Label text="Día:" />
+                        <DatePicker fx:id="dpFechaCotejo" prefWidth="150.0" />
+                        <Button fx:id="btnCotejoHoy" styleClass="btn-secondary" text="Hoy" />
+                        <Label text="Turno:" />
+                        <ComboBox fx:id="cmbTurnoCotejo" prefWidth="220.0" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnRefrescarCotejo" styleClass="btn-secondary" text="Refrescar" />
+                     </children>
+                  </HBox>
+                  <HBox spacing="12.0">
+                     <children>
+                        <VBox spacing="3.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="TARJETA EN SISTEMA" />
+                              <Label fx:id="lblCotejoTotalTarjeta" styleClass="stat-value" text="\$0.00 (0)" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="TRANSFERENCIA EN SISTEMA" />
+                              <Label fx:id="lblCotejoTotalTransfer" styleClass="stat-value" text="\$0.00 (0)" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="stat-label" text="TOTAL ELECTRÓNICO" />
+                              <Label fx:id="lblCotejoTotalElectronico" styleClass="stat-value" text="\$0.00" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <HBox spacing="14.0" styleClass="form-panel">
+                     <children>
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="field-label" text="Tickets físicos de TARJETA en mano:" />
+                              <TextField fx:id="txtTicketsFisicosTarjeta" promptText="Ej. 5" />
+                              <Label fx:id="lblCotejoMatchTarjeta" styleClass="page-desc" text="Ingresa cantidad para comparar" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="field-label" text="Tickets físicos de TRANSFERENCIA en mano:" />
+                              <TextField fx:id="txtTicketsFisicosTransfer" promptText="Ej. 3" />
+                              <Label fx:id="lblCotejoMatchTransfer" styleClass="page-desc" text="Ingresa cantidad para comparar" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                     <children>
+                        <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="form-title" text="Pagos con Tarjeta" />
+                              <TableView fx:id="tblCotejoTarjeta" VBox.vgrow="ALWAYS">
+                                 <columns>
+                                    <TableColumn fx:id="colTarFolio" prefWidth="75.0" text="Folio" />
+                                    <TableColumn fx:id="colTarHora" prefWidth="90.0" text="Hora" />
+                                    <TableColumn fx:id="colTarCliente" prefWidth="150.0" text="Cliente" />
+                                    <TableColumn fx:id="colTarCanal" prefWidth="90.0" text="Canal" />
+                                    <TableColumn fx:id="colTarMonto" prefWidth="90.0" text="Monto" />
+                                 </columns>
+                              </TableView>
+                           </children>
+                        </VBox>
+                        <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="form-title" text="Pagos con Transferencia" />
+                              <TableView fx:id="tblCotejoTransfer" VBox.vgrow="ALWAYS">
+                                 <columns>
+                                    <TableColumn fx:id="colTraFolio" prefWidth="75.0" text="Folio" />
+                                    <TableColumn fx:id="colTraHora" prefWidth="90.0" text="Hora" />
+                                    <TableColumn fx:id="colTraCliente" prefWidth="150.0" text="Cliente" />
+                                    <TableColumn fx:id="colTraCanal" prefWidth="90.0" text="Canal" />
+                                    <TableColumn fx:id="colTraMonto" prefWidth="90.0" text="Monto" />
+                                 </columns>
+                              </TableView>
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
                </children>
             </VBox>
 
@@ -499,10 +602,178 @@
                </children>
             </VBox>
 
-            <VBox fx:id="paneCortes" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneCortes" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Historial de Pedidos y Cortes de Caja" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 6: apertura/cierre de turno, arqueo contra cuaderno, gastos del turno y consulta de cortes." wrapText="true" />
+                  <Label styleClass="page-title" text="Turnos, Corte de Caja e Historial" />
+                  <Label styleClass="page-desc" text="Abre turno con fondo inicial, realiza el arqueo contra tu cuaderno al cierre y consulta cortes anteriores." wrapText="true" />
+                  <TabPane fx:id="tabPaneCortes" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                     <tabs>
+                        <Tab text="Turno Actual y Arqueo">
+                           <content>
+                              <ScrollPane fitToWidth="true">
+                                 <content>
+                                    <VBox spacing="14.0">
+                                       <padding>
+                                          <Insets bottom="10.0" left="4.0" right="4.0" top="12.0" />
+                                       </padding>
+                                       <children>
+                                          <VBox fx:id="boxAbrirTurno" spacing="10.0" styleClass="form-panel">
+                                             <children>
+                                                <Label styleClass="form-title" text="Abrir Turno en Caja" />
+                                                <Label styleClass="page-desc" text="Mientras el turno esté cerrado, los módulos de Domicilio y Local permanecen bloqueados." wrapText="true" />
+                                                <HBox spacing="12.0">
+                                                   <children>
+                                                      <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                         <children>
+                                                            <Label styleClass="field-label" text="Cajero / Encargado *" />
+                                                            <TextField fx:id="txtTurnoCajero" promptText="Ej. Caja Principal / Turno Vespertino" text="Caja Principal" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox prefWidth="220.0" spacing="4.0">
+                                                         <children>
+                                                            <Label styleClass="field-label" text="Fondo inicial en caja ($) *" />
+                                                            <TextField fx:id="txtTurnoFondoInicial" promptText="500.00" text="500" />
+                                                         </children>
+                                                      </VBox>
+                                                   </children>
+                                                </HBox>
+                                                <HBox alignment="CENTER_RIGHT">
+                                                   <children>
+                                                      <Button fx:id="btnAbrirTurno" styleClass="btn-primary" text="Abrir Turno" />
+                                                   </children>
+                                                </HBox>
+                                             </children>
+                                          </VBox>
+
+                                          <HBox fx:id="boxCerrarTurno" managed="false" spacing="16.0" visible="false">
+                                             <children>
+                                                <VBox spacing="8.0" styleClass="form-panel" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label styleClass="form-title" text="Resumen del Sistema (Turno Abierto)" />
+                                                      <Label fx:id="lblTurnoInfoApertura" styleClass="page-desc" text="Cajero: -" />
+                                                      <Separator />
+                                                      <Label fx:id="lblTurnoPedidos" text="Pedidos cobrados: 0" />
+                                                      <Label fx:id="lblTurnoFondoInicial" text="Fondo inicial: \$0.00" />
+                                                      <Label fx:id="lblTurnoVentasEfec" text="Ventas Efectivo: \$0.00" />
+                                                      <Label fx:id="lblTurnoVentasTarj" text="Ventas Tarjeta: \$0.00" />
+                                                      <Label fx:id="lblTurnoVentasTransf" text="Ventas Transferencia: \$0.00" />
+                                                      <Label fx:id="lblTurnoDescuentos" text="Descuentos otorgados: \$0.00" />
+                                                      <Separator />
+                                                      <Label fx:id="lblTurnoTotalVendido" styleClass="form-title" text="Total Vendido: \$0.00" />
+                                                      <Label fx:id="lblTurnoEfectivoAntesGastos" styleClass="ok-banner" text="Efectivo en caja antes de gastos: \$0.00" />
+                                                      <Button fx:id="btnRefrescarTurno" styleClass="btn-secondary" text="Actualizar Totales del Turno" />
+                                                   </children>
+                                                </VBox>
+
+                                                <VBox spacing="10.0" styleClass="form-panel" HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <Label styleClass="form-title" text="Gastos y Arqueo contra Cuaderno" />
+                                                      <HBox spacing="10.0">
+                                                         <children>
+                                                            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Fondo apartado para mañana ($)" />
+                                                                  <TextField fx:id="txtCorteFondoSiguiente" text="500" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Otros gastos del turno ($)" />
+                                                                  <TextField fx:id="txtCorteGastos" text="0" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+                                                      <Label styleClass="field-label" text="Detalle de gastos (opcional)" />
+                                                      <TextField fx:id="txtCorteDetalleGastos" promptText="Ej. Hielo $50, Servilletas $30" />
+                                                      <Separator />
+                                                      <HBox spacing="10.0">
+                                                         <children>
+                                                            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Efectivo contado ($)" />
+                                                                  <TextField fx:id="txtCorteEfectivoContado" promptText="0.00" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Tarjeta cuaderno ($)" />
+                                                                  <TextField fx:id="txtCorteTarjetaCuaderno" promptText="0.00" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Transf. cuaderno ($)" />
+                                                                  <TextField fx:id="txtCorteTransferCuaderno" promptText="0.00" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+                                                      <Label fx:id="lblCorteEsperadoNeto" styleClass="field-label" text="Efectivo esperado después de gastos: \$0.00" />
+                                                      <Label fx:id="lblCorteDiffEfectivo" text="Diferencia Efectivo: -" />
+                                                      <Label fx:id="lblCorteDiffTarjeta" text="Diferencia Tarjeta: -" />
+                                                      <Label fx:id="lblCorteDiffTransfer" text="Diferencia Transferencia: -" />
+                                                      <HBox alignment="CENTER_RIGHT">
+                                                         <children>
+                                                            <Button fx:id="btnCerrarTurno" styleClass="btn-danger" text="Cerrar Turno y Generar Ticket de Corte" />
+                                                         </children>
+                                                      </HBox>
+                                                   </children>
+                                                </VBox>
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+                                 </content>
+                              </ScrollPane>
+                           </content>
+                        </Tab>
+
+                        <Tab text="Historial de Cortes">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                       <children>
+                                          <Label text="Filtrar por día:" />
+                                          <DatePicker fx:id="dpFiltroCortes" prefWidth="155.0" />
+                                          <Button fx:id="btnFiltrarCortes" styleClass="btn-secondary" text="Filtrar" />
+                                          <Button fx:id="btnVerTodosCortes" styleClass="btn-secondary" text="Ver Todos" />
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnVerTicketCorte" styleClass="btn-primary" text="Ver Ticket de Corte" />
+                                       </children>
+                                    </HBox>
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <TableView fx:id="tblCortes" HBox.hgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colCorteId" prefWidth="55.0" text="ID" />
+                                                <TableColumn fx:id="colCorteFecha" prefWidth="135.0" text="Apertura" />
+                                                <TableColumn fx:id="colCorteCajero" prefWidth="120.0" text="Cajero" />
+                                                <TableColumn fx:id="colCorteFondo" prefWidth="85.0" text="Fondo" />
+                                                <TableColumn fx:id="colCorteVendido" prefWidth="95.0" text="Vendido" />
+                                                <TableColumn fx:id="colCorteGastos" prefWidth="85.0" text="Gastos" />
+                                                <TableColumn fx:id="colCorteDiferencia" prefWidth="90.0" text="Dif. Efec." />
+                                                <TableColumn fx:id="colCorteEstado" prefWidth="85.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+                                          <VBox prefWidth="320.0" spacing="6.0" styleClass="form-panel">
+                                             <children>
+                                                <Label styleClass="form-title" text="Detalle del Corte Seleccionado" />
+                                                <TextArea fx:id="txtAreaCorteDetalle" editable="false" prefHeight="340.0" wrapText="true" VBox.vgrow="ALWAYS" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
+                     </tabs>
+                  </TabPane>
                </children>
             </VBox>
 

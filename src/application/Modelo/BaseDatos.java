@@ -130,6 +130,31 @@ public class BaseDatos {
 		}
 	}
 
+	public ArrayList<String[]> consultarSql(String instruccion, Object... parametros) {
+		ArrayList<String[]> resultados = new ArrayList<>();
+		if (conexion == null) {
+			return resultados;
+		}
+		try (PreparedStatement ps = conexion.prepareStatement(instruccion)) {
+			for (int i = 0; i < parametros.length; i++) {
+				ps.setObject(i + 1, parametros[i]);
+			}
+			try (ResultSet rs = ps.executeQuery()) {
+				int numColumnas = rs.getMetaData().getColumnCount();
+				while (rs.next()) {
+					String[] fila = new String[numColumnas];
+					for (int i = 1; i <= numColumnas; i++) {
+						fila[i - 1] = rs.getString(i);
+					}
+					resultados.add(fila);
+				}
+			}
+		} catch (Exception e) {
+			System.err.println("Error al consultar SQL: " + e.getMessage());
+		}
+		return resultados;
+	}
+
 	public void eliminar(String tabla, String campo, String valor) {
 		if (conexion == null) {
 			return;

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,16 +13,19 @@ import java.util.Map;
 import application.Modelo.Categoria;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MDatos;
+import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
 import application.Modelo.Subcategoria;
+import application.Modelo.TurnoCorte;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -50,12 +54,21 @@ public class CPrincipal {
 	private ExtraCatalogo extraSeleccionado;
 	private Repartidor repartidorSeleccionado;
 
+	private final ObservableList<TurnoCorte> listaCortes = FXCollections.observableArrayList();
+	private final ObservableList<PagoCotejo> listaPagosTarjeta = FXCollections.observableArrayList();
+	private final ObservableList<PagoCotejo> listaPagosTransfer = FXCollections.observableArrayList();
+	private TurnoCorte turnoAbierto;
+	private TurnoCorte corteSeleccionado;
+
 	public CPrincipal(CVista vista, MDatos datos) {
 		this.vista = vista;
 		this.datos = datos;
 		inicializarNavegacion();
 		actualizarEstadoInicial();
 		inicializarModuloProductos();
+		inicializarModuloTurnosYCortes();
+		inicializarModuloCotejo();
+		sincronizarEstadoTurno();
 	}
 
 	private void inicializarNavegacion() {
@@ -80,12 +93,28 @@ public class CPrincipal {
 	}
 
 	private void mostrarPanel(int indiceActivo) {
+		if ((indiceActivo == 1 || indiceActivo == 2) && turnoAbierto == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Turno cerrado",
+					"Debes abrir un turno con el fondo inicial antes de tomar pedidos a Domicilio o en Local.");
+			return;
+		}
 		for (int i = 0; i < paneles.length; i++) {
 			boolean activo = (i == indiceActivo);
 			paneles[i].setVisible(activo);
 			paneles[i].setManaged(activo);
-			botonesNav[i].getStyleClass().removeAll("nav-btn", "nav-btn-active");
-			botonesNav[i].getStyleClass().add(activo ? "nav-btn-active" : "nav-btn");
+			botonesNav[i].getStyleClass().removeAll("nav-btn", "nav-btn-active", "nav-btn-locked");
+			if ((i == 1 || i == 2) && turnoAbierto == null) {
+				botonesNav[i].getStyleClass().add("nav-btn-locked");
+			} else {
+				botonesNav[i].getStyleClass().add(activo ? "nav-btn-active" : "nav-btn");
+			}
+		}
+		if (indiceActivo == 3) {
+			cargarTurnosCotejo();
+			cargarCotejo();
+		} else if (indiceActivo == 7) {
+			sincronizarEstadoTurno();
+			cargarHistorialCortes();
 		}
 	}
 
@@ -804,6 +833,392 @@ public class CPrincipal {
 			cargarRepartidores();
 			limpiarFormularioRepartidor();
 		}
+	}
+
+	// ==================== TURNOS, CORTE DE CAJA Y COTEJO ====================
+
+	private void inicializarModuloTurnosYCortes() {
+		vista.getBtnInicioAbrirTurno().setOnAction(e -> {
+			mostrarPanel(7);
+			vista.getTabPaneCortes().getSelectionModel().select(0);
+		});
+		vista.getBtnInicioIrCorte().setOnAction(e -> {
+			mostrarPanel(7);
+			vista.getTabPaneCortes().getSelectionModel().select(0);
+		});
+		vista.getBtnAbrirTurno().setOnAction(e -> abrirTurno());
+		vista.getBtnRefrescarTurno().setOnAction(e -> sincronizarEstadoTurno());
+		vista.getBtnCerrarTurno().setOnAction(e -> cerrarTurno());
+
+		vista.getTxtCorteFondoSiguiente().textProperty().addListener((o, a, b) -> actualizarArqueoEnVivo());
+		vista.getTxtCorteGastos().textProperty().addListener((o, a, b) -> actualizarArqueoEnVivo());
+		vista.getTxtCorteEfectivoContado().textProperty().addListener((o, a, b) -> actualizarArqueoEnVivo());
+		vista.getTxtCorteTarjetaCuaderno().textProperty().addListener((o, a, b) -> actualizarArqueoEnVivo());
+		vista.getTxtCorteTransferCuaderno().textProperty().addListener((o, a, b) -> actualizarArqueoEnVivo());
+
+		vista.getColCorteId().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getId()));
+		vista.getColCorteFecha().setCellValueFactory(c -> new SimpleStringProperty(textoCortoFecha(c.getValue().getFechaApertura())));
+		vista.getColCorteCajero().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCajero())));
+		vista.getColCorteFondo().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getFondoInicial())));
+		vista.getColCorteVendido().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getTotalVendido())));
+		vista.getColCorteGastos().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getGastosTurno())));
+		vista.getColCorteDiferencia().setCellValueFactory(c -> new SimpleStringProperty(String.format("$%+.2f", c.getValue().getDiferencia())));
+		vista.getColCorteEstado().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getEstado())));
+		vista.getTblCortes().setItems(listaCortes);
+
+		vista.getTblCortes().getSelectionModel().selectedItemProperty().addListener((obs, oldV, nuevo) -> {
+			corteSeleccionado = nuevo;
+			mostrarDetalleCorte(nuevo);
+		});
+
+		vista.getBtnFiltrarCortes().setOnAction(e -> cargarHistorialCortes());
+		vista.getBtnVerTodosCortes().setOnAction(e -> {
+			vista.getDpFiltroCortes().setValue(null);
+			cargarHistorialCortes();
+		});
+		vista.getBtnVerTicketCorte().setOnAction(e -> {
+			if (corteSeleccionado == null) {
+				mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona un corte de la tabla para ver su ticket.");
+				return;
+			}
+			mostrarTicketCorte(corteSeleccionado);
+		});
+
+		cargarHistorialCortes();
+	}
+
+	private void inicializarModuloCotejo() {
+		vista.getDpFechaCotejo().setValue(LocalDate.now());
+		vista.getBtnCotejoHoy().setOnAction(e -> {
+			vista.getDpFechaCotejo().setValue(LocalDate.now());
+			cargarTurnosCotejo();
+			cargarCotejo();
+		});
+		vista.getDpFechaCotejo().setOnAction(e -> {
+			cargarTurnosCotejo();
+			cargarCotejo();
+		});
+		vista.getCmbTurnoCotejo().setOnAction(e -> cargarCotejo());
+		vista.getBtnRefrescarCotejo().setOnAction(e -> {
+			cargarTurnosCotejo();
+			cargarCotejo();
+		});
+
+		vista.getColTarFolio().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolio())));
+		vista.getColTarHora().setCellValueFactory(c -> new SimpleStringProperty(textoCortoHora(c.getValue().getFechaPago())));
+		vista.getColTarCliente().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCliente())));
+		vista.getColTarCanal().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCanal())));
+		vista.getColTarMonto().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getMonto())));
+		vista.getTblCotejoTarjeta().setItems(listaPagosTarjeta);
+
+		vista.getColTraFolio().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolio())));
+		vista.getColTraHora().setCellValueFactory(c -> new SimpleStringProperty(textoCortoHora(c.getValue().getFechaPago())));
+		vista.getColTraCliente().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCliente())));
+		vista.getColTraCanal().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCanal())));
+		vista.getColTraMonto().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getMonto())));
+		vista.getTblCotejoTransfer().setItems(listaPagosTransfer);
+
+		vista.getTxtTicketsFisicosTarjeta().textProperty().addListener((o, a, b) -> compararTicketsFisicos());
+		vista.getTxtTicketsFisicosTransfer().textProperty().addListener((o, a, b) -> compararTicketsFisicos());
+
+		cargarTurnosCotejo();
+		cargarCotejo();
+	}
+
+	private void sincronizarEstadoTurno() {
+		turnoAbierto = datos.obtenerTurnoAbierto();
+		boolean abierto = turnoAbierto != null;
+
+		vista.getLblEstadoTurno().getStyleClass().removeAll("badge-turno-abierto", "badge-turno-cerrado");
+		if (abierto) {
+			vista.getLblEstadoTurno().setText("Turno: Abierto • Fondo " + formatearMoneda(turnoAbierto.getFondoInicial()));
+			vista.getLblEstadoTurno().getStyleClass().add("badge-turno-abierto");
+			vista.getLblInicioTurnoDetalle().setText("Turno #" + turnoAbierto.getId() + " abierto por "
+					+ turnoAbierto.getCajero() + " (" + textoCortoFecha(turnoAbierto.getFechaApertura())
+					+ ") con fondo inicial de " + formatearMoneda(turnoAbierto.getFondoInicial()) + ".");
+			vista.getLblInicioVentasTurno().setText(formatearMoneda(turnoAbierto.getTotalVendido()));
+			vista.getBtnInicioAbrirTurno().setVisible(false);
+			vista.getBtnInicioAbrirTurno().setManaged(false);
+			vista.getBtnInicioIrCorte().setVisible(true);
+			vista.getBtnInicioIrCorte().setManaged(true);
+
+			vista.getBoxAbrirTurno().setVisible(false);
+			vista.getBoxAbrirTurno().setManaged(false);
+			vista.getBoxCerrarTurno().setVisible(true);
+			vista.getBoxCerrarTurno().setManaged(true);
+
+			vista.getLblTurnoInfoApertura().setText("Turno #" + turnoAbierto.getId() + " | Cajero: "
+					+ turnoAbierto.getCajero() + " | Apertura: " + textoCortoFecha(turnoAbierto.getFechaApertura()));
+			vista.getLblTurnoPedidos().setText(String.format("Pedidos cobrados: %d (%d Domicilio / %d Local)",
+					turnoAbierto.getPedidosCobrados(), turnoAbierto.getPedidosDomicilio(),
+					turnoAbierto.getPedidosLocal()));
+			vista.getLblTurnoFondoInicial().setText("Fondo inicial: " + formatearMoneda(turnoAbierto.getFondoInicial()));
+			vista.getLblTurnoVentasEfec().setText("Ventas Efectivo: " + formatearMoneda(turnoAbierto.getVentasEfectivo()));
+			vista.getLblTurnoVentasTarj().setText(String.format("Ventas Tarjeta (%d pagos): %s",
+					turnoAbierto.getCantidadTarjeta(), formatearMoneda(turnoAbierto.getVentasTarjeta())));
+			vista.getLblTurnoVentasTransf().setText(String.format("Ventas Transferencia (%d pagos): %s",
+					turnoAbierto.getCantidadTransferencia(), formatearMoneda(turnoAbierto.getVentasTransferencia())));
+			vista.getLblTurnoDescuentos().setText("Descuentos otorgados: " + formatearMoneda(turnoAbierto.getTotalDescuentos()));
+			vista.getLblTurnoTotalVendido().setText("Total Vendido: " + formatearMoneda(turnoAbierto.getTotalVendido()));
+			vista.getLblTurnoEfectivoAntesGastos().setText(
+					"Efectivo en caja antes de gastos: " + formatearMoneda(turnoAbierto.getEfectivoEnCajaAntesGastos()));
+			actualizarArqueoEnVivo();
+		} else {
+			vista.getLblEstadoTurno().setText("Turno: Cerrado");
+			vista.getLblEstadoTurno().getStyleClass().add("badge-turno-cerrado");
+			vista.getLblInicioTurnoDetalle().setText(
+					"No hay un turno abierto actualmente. Abre turno con el fondo inicial para habilitar Domicilio y Local.");
+			vista.getLblInicioVentasTurno().setText("$0.00");
+			vista.getBtnInicioAbrirTurno().setVisible(true);
+			vista.getBtnInicioAbrirTurno().setManaged(true);
+			vista.getBtnInicioIrCorte().setVisible(false);
+			vista.getBtnInicioIrCorte().setManaged(false);
+
+			vista.getBoxAbrirTurno().setVisible(true);
+			vista.getBoxAbrirTurno().setManaged(true);
+			vista.getBoxCerrarTurno().setVisible(false);
+			vista.getBoxCerrarTurno().setManaged(false);
+		}
+
+		for (int i = 1; i <= 2; i++) {
+			botonesNav[i].getStyleClass().removeAll("nav-btn", "nav-btn-active", "nav-btn-locked");
+			if (!abierto) {
+				botonesNav[i].getStyleClass().add("nav-btn-locked");
+			} else {
+				boolean esActivo = paneles[i].isVisible();
+				botonesNav[i].getStyleClass().add(esActivo ? "nav-btn-active" : "nav-btn");
+			}
+		}
+	}
+
+	private void abrirTurno() {
+		String cajero = vista.getTxtTurnoCajero().getText().trim();
+		double fondo = parseDouble(vista.getTxtTurnoFondoInicial().getText(), -1);
+		if (fondo < 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Dato inválido", "Ingresa un fondo inicial válido mayor o igual a 0.");
+			return;
+		}
+		TurnoCorte creado = datos.abrirTurno(cajero, fondo);
+		if (creado == null) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo abrir el turno (verifica si ya hay uno abierto).");
+			return;
+		}
+		vista.getTxtCorteFondoSiguiente().setText(String.valueOf((int) fondo));
+		vista.getTxtCorteGastos().setText("0");
+		vista.getTxtCorteDetalleGastos().clear();
+		vista.getTxtCorteEfectivoContado().clear();
+		vista.getTxtCorteTarjetaCuaderno().clear();
+		vista.getTxtCorteTransferCuaderno().clear();
+		sincronizarEstadoTurno();
+		mostrarAlerta(Alert.AlertType.INFORMATION, "Turno abierto",
+				"Turno #" + creado.getId() + " abierto con fondo de " + formatearMoneda(fondo) + ".");
+	}
+
+	private void actualizarArqueoEnVivo() {
+		if (turnoAbierto == null) {
+			return;
+		}
+		double fondoManana = Math.max(0, parseDouble(vista.getTxtCorteFondoSiguiente().getText(), 0));
+		double gastos = Math.max(0, parseDouble(vista.getTxtCorteGastos().getText(), 0));
+		double esperadoNeto = turnoAbierto.getEfectivoEnCajaAntesGastos() - (fondoManana + gastos);
+		vista.getLblCorteEsperadoNeto().setText("Efectivo esperado después de gastos: " + formatearMoneda(esperadoNeto));
+
+		String efRaw = vista.getTxtCorteEfectivoContado().getText().trim();
+		String tarRaw = vista.getTxtCorteTarjetaCuaderno().getText().trim();
+		String traRaw = vista.getTxtCorteTransferCuaderno().getText().trim();
+
+		vista.getLblCorteDiffEfectivo().setText("Diferencia Efectivo: "
+				+ (efRaw.isEmpty() ? "Ingresa efectivo contado" : formatearDiferencia(parseDouble(efRaw, 0) - esperadoNeto)));
+		vista.getLblCorteDiffTarjeta().setText("Diferencia Tarjeta: "
+				+ (tarRaw.isEmpty() ? "Ingresa tarjeta del cuaderno" : formatearDiferencia(parseDouble(tarRaw, 0) - turnoAbierto.getVentasTarjeta())));
+		vista.getLblCorteDiffTransfer().setText("Diferencia Transferencia: "
+				+ (traRaw.isEmpty() ? "Ingresa transf. del cuaderno" : formatearDiferencia(parseDouble(traRaw, 0) - turnoAbierto.getVentasTransferencia())));
+	}
+
+	private void cerrarTurno() {
+		if (turnoAbierto == null) {
+			return;
+		}
+		double fondoManana = Math.max(0, parseDouble(vista.getTxtCorteFondoSiguiente().getText(), 0));
+		double gastos = Math.max(0, parseDouble(vista.getTxtCorteGastos().getText(), 0));
+		double esperadoNeto = turnoAbierto.getEfectivoEnCajaAntesGastos() - (fondoManana + gastos);
+
+		double efContado = vista.getTxtCorteEfectivoContado().getText().trim().isEmpty() ? esperadoNeto
+				: Math.max(0, parseDouble(vista.getTxtCorteEfectivoContado().getText(), 0));
+		double tarCuaderno = vista.getTxtCorteTarjetaCuaderno().getText().trim().isEmpty()
+				? turnoAbierto.getVentasTarjeta()
+				: Math.max(0, parseDouble(vista.getTxtCorteTarjetaCuaderno().getText(), 0));
+		double traCuaderno = vista.getTxtCorteTransferCuaderno().getText().trim().isEmpty()
+				? turnoAbierto.getVentasTransferencia()
+				: Math.max(0, parseDouble(vista.getTxtCorteTransferCuaderno().getText(), 0));
+
+		TurnoCorte cerrado = turnoAbierto;
+		boolean ok = datos.cerrarTurno(cerrado, gastos, fondoManana, efContado, tarCuaderno, traCuaderno,
+				vista.getTxtCorteDetalleGastos().getText());
+		if (!ok) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo cerrar el turno en Access.");
+			return;
+		}
+
+		sincronizarEstadoTurno();
+		cargarHistorialCortes();
+		vista.getTabPaneCortes().getSelectionModel().select(1);
+		mostrarTicketCorte(cerrado);
+	}
+
+	private void cargarHistorialCortes() {
+		LocalDate fecha = vista.getDpFiltroCortes().getValue();
+		listaCortes.setAll(datos.listarCortesCerrados(fecha));
+		if (!listaCortes.isEmpty()) {
+			vista.getTblCortes().getSelectionModel().select(0);
+		} else {
+			vista.getTxtAreaCorteDetalle().setText("No hay cortes cerrados para mostrar.");
+		}
+	}
+
+	private void mostrarDetalleCorte(TurnoCorte corte) {
+		if (corte == null) {
+			vista.getTxtAreaCorteDetalle().clear();
+			return;
+		}
+		vista.getTxtAreaCorteDetalle().setText(construirTextoTicketCorte(corte));
+	}
+
+	private void mostrarTicketCorte(TurnoCorte corte) {
+		Alert dialogo = new Alert(Alert.AlertType.INFORMATION);
+		dialogo.setTitle("Ticket de Corte de Caja");
+		dialogo.setHeaderText("Ferny's Pizza — Corte de Turno #" + corte.getId());
+		TextArea area = new TextArea(construirTextoTicketCorte(corte));
+		area.setEditable(false);
+		area.setWrapText(true);
+		area.setPrefSize(440, 360);
+		dialogo.getDialogPane().setContent(area);
+		dialogo.showAndWait();
+	}
+
+	private String construirTextoTicketCorte(TurnoCorte c) {
+		StringBuilder sb = new StringBuilder();
+		sb.append("========================================\n");
+		sb.append("          FERNY'S PIZZA POS\n");
+		sb.append("         TICKET DE CORTE DE CAJA\n");
+		sb.append("========================================\n");
+		sb.append("Turno ID:      #").append(c.getId()).append("\n");
+		sb.append("Cajero:        ").append(textoSeguro(c.getCajero())).append("\n");
+		sb.append("Apertura:      ").append(textoCortoFecha(c.getFechaApertura())).append("\n");
+		sb.append("Cierre:        ").append(textoCortoFecha(c.getFechaCierre())).append("\n");
+		sb.append("----------------------------------------\n");
+		sb.append("Pedidos:       ").append(c.getPedidosCobrados()).append(" (")
+				.append(c.getPedidosDomicilio()).append(" Dom / ").append(c.getPedidosLocal()).append(" Local)\n");
+		sb.append("Fondo inicial: ").append(formatearMoneda(c.getFondoInicial())).append("\n");
+		sb.append("Ventas Efec.:  ").append(formatearMoneda(c.getVentasEfectivo())).append("\n");
+		sb.append("Ventas Tarj.:  ").append(formatearMoneda(c.getVentasTarjeta())).append(" (").append(c.getCantidadTarjeta()).append(")\n");
+		sb.append("Ventas Trans.: ").append(formatearMoneda(c.getVentasTransferencia())).append(" (").append(c.getCantidadTransferencia()).append(")\n");
+		sb.append("Descuentos:    ").append(formatearMoneda(c.getTotalDescuentos())).append("\n");
+		sb.append("TOTAL VENDIDO: ").append(formatearMoneda(c.getTotalVendido())).append("\n");
+		sb.append("----------------------------------------\n");
+		sb.append("Fondo mañana:  -").append(formatearMoneda(c.getFondoSiguienteDia())).append("\n");
+		sb.append("Otros gastos:  -").append(formatearMoneda(c.getGastosTurno())).append("\n");
+		sb.append("Efec. esperado:").append(formatearMoneda(c.getEfectivoEsperadoNeto())).append("\n");
+		sb.append("Total cuaderno:").append(formatearMoneda(c.getTotalCuaderno())).append("\n");
+		sb.append("Dif. Efectivo: ").append(formatearDiferencia(c.getDiferencia())).append("\n");
+		if (c.getNotas() != null && !c.getNotas().isBlank()) {
+			sb.append("----------------------------------------\n");
+			sb.append("Notas: ").append(c.getNotas()).append("\n");
+		}
+		sb.append("========================================");
+		return sb.toString();
+	}
+
+	private void cargarTurnosCotejo() {
+		LocalDate fecha = vista.getDpFechaCotejo().getValue();
+		List<TurnoCorte> turnos = datos.listarTurnosPorFecha(fecha);
+		TurnoCorte todos = new TurnoCorte();
+		todos.setId(0);
+		todos.setCajero("Todos los turnos");
+		vista.getCmbTurnoCotejo().getItems().setAll(todos);
+		vista.getCmbTurnoCotejo().getItems().addAll(turnos);
+		vista.getCmbTurnoCotejo().getSelectionModel().select(0);
+	}
+
+	private void cargarCotejo() {
+		LocalDate fecha = vista.getDpFechaCotejo().getValue();
+		if (fecha == null) {
+			fecha = LocalDate.now();
+			vista.getDpFechaCotejo().setValue(fecha);
+		}
+		TurnoCorte sel = vista.getCmbTurnoCotejo().getValue();
+		Integer idTurno = (sel == null || sel.getId() <= 0) ? null : sel.getId();
+
+		listaPagosTarjeta.setAll(datos.listarPagosCotejo(fecha, idTurno, "Tarjeta"));
+		listaPagosTransfer.setAll(datos.listarPagosCotejo(fecha, idTurno, "Transferencia"));
+
+		double sumTar = listaPagosTarjeta.stream().mapToDouble(PagoCotejo::getMonto).sum();
+		double sumTra = listaPagosTransfer.stream().mapToDouble(PagoCotejo::getMonto).sum();
+
+		vista.getLblCotejoTotalTarjeta().setText(String.format("%s (%d)", formatearMoneda(sumTar), listaPagosTarjeta.size()));
+		vista.getLblCotejoTotalTransfer().setText(String.format("%s (%d)", formatearMoneda(sumTra), listaPagosTransfer.size()));
+		vista.getLblCotejoTotalElectronico().setText(formatearMoneda(sumTar + sumTra));
+		compararTicketsFisicos();
+	}
+
+	private void compararTicketsFisicos() {
+		String tarRaw = vista.getTxtTicketsFisicosTarjeta().getText().trim();
+		if (tarRaw.isEmpty()) {
+			vista.getLblCotejoMatchTarjeta().setText("Ingresa cantidad para comparar");
+		} else {
+			int fisicos = parseInt(tarRaw, -1);
+			int sistema = listaPagosTarjeta.size();
+			if (fisicos < 0) {
+				vista.getLblCotejoMatchTarjeta().setText("Número inválido");
+			} else if (fisicos == sistema) {
+				vista.getLblCotejoMatchTarjeta().setText("Cuadra exacto (" + sistema + " tickets)");
+			} else {
+				vista.getLblCotejoMatchTarjeta().setText("Diferencia: físicos " + fisicos + " vs sistema " + sistema);
+			}
+		}
+
+		String traRaw = vista.getTxtTicketsFisicosTransfer().getText().trim();
+		if (traRaw.isEmpty()) {
+			vista.getLblCotejoMatchTransfer().setText("Ingresa cantidad para comparar");
+		} else {
+			int fisicos = parseInt(traRaw, -1);
+			int sistema = listaPagosTransfer.size();
+			if (fisicos < 0) {
+				vista.getLblCotejoMatchTransfer().setText("Número inválido");
+			} else if (fisicos == sistema) {
+				vista.getLblCotejoMatchTransfer().setText("Cuadra exacto (" + sistema + " tickets)");
+			} else {
+				vista.getLblCotejoMatchTransfer().setText("Diferencia: físicos " + fisicos + " vs sistema " + sistema);
+			}
+		}
+	}
+
+	private String formatearMoneda(double monto) {
+		return String.format("$%.2f", monto);
+	}
+
+	private String formatearDiferencia(double diff) {
+		if (Math.abs(diff) < 0.01) {
+			return "Cuadra exacto ($0.00)";
+		}
+		if (diff < 0) {
+			return String.format("Faltó $%.2f", Math.abs(diff));
+		}
+		return String.format("Sobró $%.2f", diff);
+	}
+
+	private String textoCortoFecha(String fecha) {
+		if (fecha == null || fecha.isBlank()) {
+			return "-";
+		}
+		return fecha.length() >= 16 ? fecha.substring(0, 16) : fecha;
+	}
+
+	private String textoCortoHora(String fecha) {
+		if (fecha == null || fecha.length() < 16) {
+			return textoSeguro(fecha);
+		}
+		return fecha.substring(11, 16);
 	}
 
 	// ==================== UTILIDADES ====================
