@@ -2,7 +2,17 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -125,10 +135,360 @@
                </children>
             </VBox>
 
-            <VBox fx:id="paneProductos" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneProductos" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Gestión de Productos, Categorías e Imágenes" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 4: CRUD de categorías, subcategorías, productos con tamaños/extras, imágenes y baja lógica." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="page-title" text="Productos, Categorías, Subcategorías e Imágenes" />
+                              <Label styleClass="page-desc" text="Administra el menú real, tamaños por pizza, extras, repartidores y baja lógica sin eliminar registros." />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+
+                  <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                     <tabs>
+                        <Tab text="Productos y Tamaños">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                       <children>
+                                          <TextField fx:id="txtBuscarProducto" prefWidth="240.0" promptText="Buscar por nombre o SKU..." />
+                                          <ComboBox fx:id="cmbFiltroCategoria" prefWidth="190.0" promptText="Todas las categorías" />
+                                          <ComboBox fx:id="cmbFiltroSubcategoria" prefWidth="190.0" promptText="Todas las subcategorías" />
+                                          <CheckBox fx:id="chkMostrarInactivosProd" text="Mostrar inactivos" />
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnRefrescarProductos" styleClass="btn-secondary" text="Refrescar" />
+                                       </children>
+                                    </HBox>
+
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <TableView fx:id="tblProductos" HBox.hgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colProdId" prefWidth="45.0" text="ID" />
+                                                <TableColumn fx:id="colProdSku" prefWidth="80.0" text="SKU" />
+                                                <TableColumn fx:id="colProdNombre" prefWidth="180.0" text="Nombre" />
+                                                <TableColumn fx:id="colProdSubcat" prefWidth="140.0" text="Subcategoría" />
+                                                <TableColumn fx:id="colProdPrecio" prefWidth="90.0" text="Precio Base" />
+                                                <TableColumn fx:id="colProdStock" prefWidth="65.0" text="Stock" />
+                                                <TableColumn fx:id="colProdEstado" prefWidth="75.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+
+                                          <ScrollPane fitToWidth="true" minWidth="380.0" prefWidth="400.0" styleClass="form-card">
+                                             <content>
+                                                <VBox spacing="8.0">
+                                                   <padding>
+                                                      <Insets bottom="6.0" left="4.0" right="8.0" top="4.0" />
+                                                   </padding>
+                                                   <children>
+                                                      <Label styleClass="section-subtitle" text="Ficha del Producto" />
+                                                      <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                         <children>
+                                                            <StackPane prefHeight="96.0" prefWidth="130.0" styleClass="image-box">
+                                                               <children>
+                                                                  <ImageView fx:id="imgPreviewProducto" fitHeight="88.0" fitWidth="122.0" pickOnBounds="true" preserveRatio="true" />
+                                                               </children>
+                                                            </StackPane>
+                                                            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Ruta de imagen" />
+                                                                  <TextField fx:id="txtProdImagen" promptText="imagenes/archivo.jpg" />
+                                                                  <Button fx:id="btnSeleccionarImagen" maxWidth="1.7976931348623157E308" styleClass="btn-secondary" text="Seleccionar imagen..." />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+
+                                                      <HBox spacing="8.0">
+                                                         <children>
+                                                            <VBox spacing="3.0" prefWidth="110.0">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="SKU" />
+                                                                  <TextField fx:id="txtProdSku" promptText="PIZ-01" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Nombre" />
+                                                                  <TextField fx:id="txtProdNombre" promptText="Nombre del producto" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+
+                                                      <Label styleClass="field-label" text="Descripción / Ingredientes" />
+                                                      <TextArea fx:id="txtProdDescripcion" prefRowCount="2" promptText="Descripción o ingredientes..." wrapText="true" />
+
+                                                      <HBox spacing="8.0">
+                                                         <children>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Categoría" />
+                                                                  <ComboBox fx:id="cmbProdCategoria" maxWidth="1.7976931348623157E308" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Subcategoría" />
+                                                                  <ComboBox fx:id="cmbProdSubcategoria" maxWidth="1.7976931348623157E308" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+
+                                                      <HBox spacing="8.0">
+                                                         <children>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Precio Compra" />
+                                                                  <TextField fx:id="txtProdPrecioCompra" promptText="0.00" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Precio Base" />
+                                                                  <TextField fx:id="txtProdPrecioVenta" promptText="0.00" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Unidad" />
+                                                                  <TextField fx:id="txtProdUnidad" promptText="Pieza" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+
+                                                      <HBox spacing="8.0">
+                                                         <children>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Stock Actual" />
+                                                                  <TextField fx:id="txtProdStockActual" promptText="50" />
+                                                               </children>
+                                                            </VBox>
+                                                            <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                                                               <children>
+                                                                  <Label styleClass="field-label" text="Stock Mínimo" />
+                                                                  <TextField fx:id="txtProdStockMinimo" promptText="10" />
+                                                               </children>
+                                                            </VBox>
+                                                         </children>
+                                                      </HBox>
+
+                                                      <HBox spacing="8.0">
+                                                         <children>
+                                                            <Button fx:id="btnProdNuevo" styleClass="btn-secondary" text="Nuevo" />
+                                                            <Button fx:id="btnProdGuardar" styleClass="btn-primary" text="Guardar" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                            <Button fx:id="btnProdBajaLogica" styleClass="btn-danger" text="Dar de baja" />
+                                                         </children>
+                                                      </HBox>
+
+                                                      <Label styleClass="section-subtitle" text="Tamaños del Producto (producto_tamanos)">
+                                                         <VBox.margin>
+                                                            <Insets top="8.0" />
+                                                         </VBox.margin>
+                                                      </Label>
+                                                      <TableView fx:id="tblTamanos" prefHeight="115.0">
+                                                         <columns>
+                                                            <TableColumn fx:id="colTamNombre" prefWidth="120.0" text="Tamaño" />
+                                                            <TableColumn fx:id="colTamPrecio" prefWidth="95.0" text="Precio" />
+                                                            <TableColumn fx:id="colTamEstado" prefWidth="95.0" text="Estado" />
+                                                         </columns>
+                                                      </TableView>
+                                                      <HBox spacing="6.0">
+                                                         <children>
+                                                            <ComboBox fx:id="cmbTamanoNombre" editable="true" prefWidth="125.0" promptText="Tamaño" />
+                                                            <TextField fx:id="txtTamanoPrecio" prefWidth="85.0" promptText="Precio" />
+                                                            <Button fx:id="btnTamanoGuardar" styleClass="btn-primary" text="Guardar" />
+                                                            <Button fx:id="btnTamanoBaja" styleClass="btn-danger" text="Baja" />
+                                                         </children>
+                                                      </HBox>
+                                                   </children>
+                                                </VBox>
+                                             </content>
+                                          </ScrollPane>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
+
+                        <Tab text="Categorías y Subcategorías">
+                           <content>
+                              <HBox spacing="16.0">
+                                 <padding>
+                                    <Insets top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox spacing="8.0" HBox.hgrow="ALWAYS" styleClass="form-card">
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Categorías" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <CheckBox fx:id="chkMostrarInactivasCat" text="Mostrar inactivas" />
+                                             </children>
+                                          </HBox>
+                                          <TableView fx:id="tblCategorias" VBox.vgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colCatId" prefWidth="45.0" text="ID" />
+                                                <TableColumn fx:id="colCatNombre" prefWidth="160.0" text="Nombre" />
+                                                <TableColumn fx:id="colCatSubCount" prefWidth="105.0" text="Subcat. activas" />
+                                                <TableColumn fx:id="colCatEstado" prefWidth="85.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+                                          <Label fx:id="lblAvisoSubcategorias" styleClass="ok-banner" text="Cada categoría activa debe tener al menos 2 subcategorías activas." wrapText="true" />
+                                          <Label styleClass="field-label" text="Nombre de Categoría" />
+                                          <TextField fx:id="txtCatNombre" promptText="Ej. Pizzas" />
+                                          <Label styleClass="field-label" text="Descripción" />
+                                          <TextField fx:id="txtCatDescripcion" promptText="Descripción..." />
+                                          <HBox spacing="8.0">
+                                             <children>
+                                                <Button fx:id="btnCatNuevo" styleClass="btn-secondary" text="Nueva" />
+                                                <Button fx:id="btnCatGuardar" styleClass="btn-primary" text="Guardar" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <Button fx:id="btnCatBajaLogica" styleClass="btn-danger" text="Dar de baja" />
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+
+                                    <VBox spacing="8.0" HBox.hgrow="ALWAYS" styleClass="form-card">
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Subcategorías" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <CheckBox fx:id="chkMostrarInactivasSub" text="Mostrar inactivas" />
+                                             </children>
+                                          </HBox>
+                                          <TableView fx:id="tblSubcategorias" VBox.vgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colSubId" prefWidth="45.0" text="ID" />
+                                                <TableColumn fx:id="colSubCategoria" prefWidth="140.0" text="Categoría" />
+                                                <TableColumn fx:id="colSubNombre" prefWidth="150.0" text="Subcategoría" />
+                                                <TableColumn fx:id="colSubEstado" prefWidth="85.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+                                          <Label styleClass="field-label" text="Categoría Padre" />
+                                          <ComboBox fx:id="cmbSubCategoriaPadre" maxWidth="1.7976931348623157E308" />
+                                          <Label styleClass="field-label" text="Nombre de Subcategoría" />
+                                          <TextField fx:id="txtSubNombre" promptText="Ej. Pizzas Clásicas" />
+                                          <Label styleClass="field-label" text="Descripción" />
+                                          <TextField fx:id="txtSubDescripcion" promptText="Descripción..." />
+                                          <HBox spacing="8.0">
+                                             <children>
+                                                <Button fx:id="btnSubNuevo" styleClass="btn-secondary" text="Nueva" />
+                                                <Button fx:id="btnSubGuardar" styleClass="btn-primary" text="Guardar" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <Button fx:id="btnSubBajaLogica" styleClass="btn-danger" text="Dar de baja" />
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+                           </content>
+                        </Tab>
+
+                        <Tab text="Extras de Pizza">
+                           <content>
+                              <HBox spacing="16.0">
+                                 <padding>
+                                    <Insets top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <TableView fx:id="tblExtras" HBox.hgrow="ALWAYS">
+                                       <columns>
+                                          <TableColumn fx:id="colExtId" prefWidth="45.0" text="ID" />
+                                          <TableColumn fx:id="colExtNombre" prefWidth="180.0" text="Nombre" />
+                                          <TableColumn fx:id="colExtTipo" prefWidth="100.0" text="Tipo" />
+                                          <TableColumn fx:id="colExtGrande" prefWidth="90.0" text="Grande" />
+                                          <TableColumn fx:id="colExtFamiliar" prefWidth="90.0" text="Familiar" />
+                                          <TableColumn fx:id="colExtJumbo" prefWidth="90.0" text="Jumbo" />
+                                          <TableColumn fx:id="colExtEstado" prefWidth="85.0" text="Estado" />
+                                       </columns>
+                                    </TableView>
+                                    <VBox prefWidth="320.0" spacing="8.0" styleClass="form-card">
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Detalle de Extra" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <CheckBox fx:id="chkMostrarInactivosExt" text="Inactivos" />
+                                             </children>
+                                          </HBox>
+                                          <Label styleClass="field-label" text="Nombre" />
+                                          <TextField fx:id="txtExtNombre" promptText="Ej. Orilla Rellena de Queso" />
+                                          <Label styleClass="field-label" text="Tipo" />
+                                          <TextField fx:id="txtExtTipo" promptText="Orilla / Queso / Ingrediente" />
+                                          <Label styleClass="field-label" text="Precio Grande" />
+                                          <TextField fx:id="txtExtGrande" promptText="70.00" />
+                                          <Label styleClass="field-label" text="Precio Familiar" />
+                                          <TextField fx:id="txtExtFamiliar" promptText="80.00" />
+                                          <Label styleClass="field-label" text="Precio Jumbo" />
+                                          <TextField fx:id="txtExtJumbo" promptText="90.00" />
+                                          <HBox spacing="8.0">
+                                             <children>
+                                                <Button fx:id="btnExtNuevo" styleClass="btn-secondary" text="Nuevo" />
+                                                <Button fx:id="btnExtGuardar" styleClass="btn-primary" text="Guardar" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <Button fx:id="btnExtBajaLogica" styleClass="btn-danger" text="Baja" />
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+                           </content>
+                        </Tab>
+
+                        <Tab text="Repartidores">
+                           <content>
+                              <HBox spacing="16.0">
+                                 <padding>
+                                    <Insets top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <TableView fx:id="tblRepartidores" HBox.hgrow="ALWAYS">
+                                       <columns>
+                                          <TableColumn fx:id="colRepId" prefWidth="50.0" text="ID" />
+                                          <TableColumn fx:id="colRepNombre" prefWidth="240.0" text="Nombre" />
+                                          <TableColumn fx:id="colRepTelefono" prefWidth="150.0" text="Teléfono" />
+                                          <TableColumn fx:id="colRepEstado" prefWidth="100.0" text="Estado" />
+                                       </columns>
+                                    </TableView>
+                                    <VBox prefWidth="320.0" spacing="8.0" styleClass="form-card">
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Ficha de Repartidor" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <CheckBox fx:id="chkMostrarInactivosRep" text="Inactivos" />
+                                             </children>
+                                          </HBox>
+                                          <Label styleClass="field-label" text="Nombre completo" />
+                                          <TextField fx:id="txtRepNombre" promptText="Nombre del repartidor" />
+                                          <Label styleClass="field-label" text="Teléfono" />
+                                          <TextField fx:id="txtRepTelefono" promptText="10 dígitos" />
+                                          <HBox spacing="8.0">
+                                             <children>
+                                                <Button fx:id="btnRepNuevo" styleClass="btn-secondary" text="Nuevo" />
+                                                <Button fx:id="btnRepGuardar" styleClass="btn-primary" text="Guardar" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                                                <Button fx:id="btnRepBajaLogica" styleClass="btn-danger" text="Baja" />
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+                           </content>
+                        </Tab>
+                     </tabs>
+                  </TabPane>
                </children>
             </VBox>
 

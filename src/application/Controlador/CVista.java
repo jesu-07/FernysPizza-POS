@@ -1,8 +1,21 @@
 package application.Controlador;
 
+import application.Modelo.Categoria;
+import application.Modelo.ExtraCatalogo;
+import application.Modelo.Producto;
+import application.Modelo.ProductoTamano;
+import application.Modelo.Repartidor;
+import application.Modelo.Subcategoria;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.VBox;
 
 public class CVista {
@@ -59,6 +72,197 @@ public class CVista {
 	@FXML
 	private VBox paneIA;
 
+	// --- Tab Productos y Tamanos ---
+	@FXML
+	private TextField txtBuscarProducto;
+	@FXML
+	private ComboBox<Categoria> cmbFiltroCategoria;
+	@FXML
+	private ComboBox<Subcategoria> cmbFiltroSubcategoria;
+	@FXML
+	private CheckBox chkMostrarInactivosProd;
+	@FXML
+	private Button btnRefrescarProductos;
+
+	@FXML
+	private TableView<Producto> tblProductos;
+	@FXML
+	private TableColumn<Producto, Number> colProdId;
+	@FXML
+	private TableColumn<Producto, String> colProdSku;
+	@FXML
+	private TableColumn<Producto, String> colProdNombre;
+	@FXML
+	private TableColumn<Producto, String> colProdSubcat;
+	@FXML
+	private TableColumn<Producto, String> colProdPrecio;
+	@FXML
+	private TableColumn<Producto, Number> colProdStock;
+	@FXML
+	private TableColumn<Producto, String> colProdEstado;
+
+	@FXML
+	private ImageView imgPreviewProducto;
+	@FXML
+	private TextField txtProdImagen;
+	@FXML
+	private Button btnSeleccionarImagen;
+	@FXML
+	private TextField txtProdSku;
+	@FXML
+	private TextField txtProdNombre;
+	@FXML
+	private TextArea txtProdDescripcion;
+	@FXML
+	private ComboBox<Categoria> cmbProdCategoria;
+	@FXML
+	private ComboBox<Subcategoria> cmbProdSubcategoria;
+	@FXML
+	private TextField txtProdPrecioCompra;
+	@FXML
+	private TextField txtProdPrecioVenta;
+	@FXML
+	private TextField txtProdUnidad;
+	@FXML
+	private TextField txtProdStockActual;
+	@FXML
+	private TextField txtProdStockMinimo;
+	@FXML
+	private Button btnProdNuevo;
+	@FXML
+	private Button btnProdGuardar;
+	@FXML
+	private Button btnProdBajaLogica;
+
+	@FXML
+	private TableView<ProductoTamano> tblTamanos;
+	@FXML
+	private TableColumn<ProductoTamano, String> colTamNombre;
+	@FXML
+	private TableColumn<ProductoTamano, String> colTamPrecio;
+	@FXML
+	private TableColumn<ProductoTamano, String> colTamEstado;
+	@FXML
+	private ComboBox<String> cmbTamanoNombre;
+	@FXML
+	private TextField txtTamanoPrecio;
+	@FXML
+	private Button btnTamanoGuardar;
+	@FXML
+	private Button btnTamanoBaja;
+
+	// --- Tab Categorias y Subcategorias ---
+	@FXML
+	private CheckBox chkMostrarInactivasCat;
+	@FXML
+	private TableView<Categoria> tblCategorias;
+	@FXML
+	private TableColumn<Categoria, Number> colCatId;
+	@FXML
+	private TableColumn<Categoria, String> colCatNombre;
+	@FXML
+	private TableColumn<Categoria, Number> colCatSubCount;
+	@FXML
+	private TableColumn<Categoria, String> colCatEstado;
+	@FXML
+	private Label lblAvisoSubcategorias;
+	@FXML
+	private TextField txtCatNombre;
+	@FXML
+	private TextField txtCatDescripcion;
+	@FXML
+	private Button btnCatNuevo;
+	@FXML
+	private Button btnCatGuardar;
+	@FXML
+	private Button btnCatBajaLogica;
+
+	@FXML
+	private CheckBox chkMostrarInactivasSub;
+	@FXML
+	private TableView<Subcategoria> tblSubcategorias;
+	@FXML
+	private TableColumn<Subcategoria, Number> colSubId;
+	@FXML
+	private TableColumn<Subcategoria, String> colSubCategoria;
+	@FXML
+	private TableColumn<Subcategoria, String> colSubNombre;
+	@FXML
+	private TableColumn<Subcategoria, String> colSubEstado;
+	@FXML
+	private ComboBox<Categoria> cmbSubCategoriaPadre;
+	@FXML
+	private TextField txtSubNombre;
+	@FXML
+	private TextField txtSubDescripcion;
+	@FXML
+	private Button btnSubNuevo;
+	@FXML
+	private Button btnSubGuardar;
+	@FXML
+	private Button btnSubBajaLogica;
+
+	// --- Tab Extras de Pizza ---
+	@FXML
+	private CheckBox chkMostrarInactivosExt;
+	@FXML
+	private TableView<ExtraCatalogo> tblExtras;
+	@FXML
+	private TableColumn<ExtraCatalogo, Number> colExtId;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtNombre;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtTipo;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtGrande;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtFamiliar;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtJumbo;
+	@FXML
+	private TableColumn<ExtraCatalogo, String> colExtEstado;
+	@FXML
+	private TextField txtExtNombre;
+	@FXML
+	private TextField txtExtTipo;
+	@FXML
+	private TextField txtExtGrande;
+	@FXML
+	private TextField txtExtFamiliar;
+	@FXML
+	private TextField txtExtJumbo;
+	@FXML
+	private Button btnExtNuevo;
+	@FXML
+	private Button btnExtGuardar;
+	@FXML
+	private Button btnExtBajaLogica;
+
+	// --- Tab Repartidores ---
+	@FXML
+	private CheckBox chkMostrarInactivosRep;
+	@FXML
+	private TableView<Repartidor> tblRepartidores;
+	@FXML
+	private TableColumn<Repartidor, Number> colRepId;
+	@FXML
+	private TableColumn<Repartidor, String> colRepNombre;
+	@FXML
+	private TableColumn<Repartidor, String> colRepTelefono;
+	@FXML
+	private TableColumn<Repartidor, String> colRepEstado;
+	@FXML
+	private TextField txtRepNombre;
+	@FXML
+	private TextField txtRepTelefono;
+	@FXML
+	private Button btnRepNuevo;
+	@FXML
+	private Button btnRepGuardar;
+	@FXML
+	private Button btnRepBajaLogica;
+
+	// --- Getters generales y navegacion ---
 	public Label getLblEstadoTurno() {
 		return lblEstadoTurno;
 	}
@@ -157,5 +361,365 @@ public class CVista {
 
 	public VBox getPaneIA() {
 		return paneIA;
+	}
+
+	// --- Getters Productos ---
+	public TextField getTxtBuscarProducto() {
+		return txtBuscarProducto;
+	}
+
+	public ComboBox<Categoria> getCmbFiltroCategoria() {
+		return cmbFiltroCategoria;
+	}
+
+	public ComboBox<Subcategoria> getCmbFiltroSubcategoria() {
+		return cmbFiltroSubcategoria;
+	}
+
+	public CheckBox getChkMostrarInactivosProd() {
+		return chkMostrarInactivosProd;
+	}
+
+	public Button getBtnRefrescarProductos() {
+		return btnRefrescarProductos;
+	}
+
+	public TableView<Producto> getTblProductos() {
+		return tblProductos;
+	}
+
+	public TableColumn<Producto, Number> getColProdId() {
+		return colProdId;
+	}
+
+	public TableColumn<Producto, String> getColProdSku() {
+		return colProdSku;
+	}
+
+	public TableColumn<Producto, String> getColProdNombre() {
+		return colProdNombre;
+	}
+
+	public TableColumn<Producto, String> getColProdSubcat() {
+		return colProdSubcat;
+	}
+
+	public TableColumn<Producto, String> getColProdPrecio() {
+		return colProdPrecio;
+	}
+
+	public TableColumn<Producto, Number> getColProdStock() {
+		return colProdStock;
+	}
+
+	public TableColumn<Producto, String> getColProdEstado() {
+		return colProdEstado;
+	}
+
+	public ImageView getImgPreviewProducto() {
+		return imgPreviewProducto;
+	}
+
+	public TextField getTxtProdImagen() {
+		return txtProdImagen;
+	}
+
+	public Button getBtnSeleccionarImagen() {
+		return btnSeleccionarImagen;
+	}
+
+	public TextField getTxtProdSku() {
+		return txtProdSku;
+	}
+
+	public TextField getTxtProdNombre() {
+		return txtProdNombre;
+	}
+
+	public TextArea getTxtProdDescripcion() {
+		return txtProdDescripcion;
+	}
+
+	public ComboBox<Categoria> getCmbProdCategoria() {
+		return cmbProdCategoria;
+	}
+
+	public ComboBox<Subcategoria> getCmbProdSubcategoria() {
+		return cmbProdSubcategoria;
+	}
+
+	public TextField getTxtProdPrecioCompra() {
+		return txtProdPrecioCompra;
+	}
+
+	public TextField getTxtProdPrecioVenta() {
+		return txtProdPrecioVenta;
+	}
+
+	public TextField getTxtProdUnidad() {
+		return txtProdUnidad;
+	}
+
+	public TextField getTxtProdStockActual() {
+		return txtProdStockActual;
+	}
+
+	public TextField getTxtProdStockMinimo() {
+		return txtProdStockMinimo;
+	}
+
+	public Button getBtnProdNuevo() {
+		return btnProdNuevo;
+	}
+
+	public Button getBtnProdGuardar() {
+		return btnProdGuardar;
+	}
+
+	public Button getBtnProdBajaLogica() {
+		return btnProdBajaLogica;
+	}
+
+	public TableView<ProductoTamano> getTblTamanos() {
+		return tblTamanos;
+	}
+
+	public TableColumn<ProductoTamano, String> getColTamNombre() {
+		return colTamNombre;
+	}
+
+	public TableColumn<ProductoTamano, String> getColTamPrecio() {
+		return colTamPrecio;
+	}
+
+	public TableColumn<ProductoTamano, String> getColTamEstado() {
+		return colTamEstado;
+	}
+
+	public ComboBox<String> getCmbTamanoNombre() {
+		return cmbTamanoNombre;
+	}
+
+	public TextField getTxtTamanoPrecio() {
+		return txtTamanoPrecio;
+	}
+
+	public Button getBtnTamanoGuardar() {
+		return btnTamanoGuardar;
+	}
+
+	public Button getBtnTamanoBaja() {
+		return btnTamanoBaja;
+	}
+
+	// --- Getters Categorias y Subcategorias ---
+	public CheckBox getChkMostrarInactivasCat() {
+		return chkMostrarInactivasCat;
+	}
+
+	public TableView<Categoria> getTblCategorias() {
+		return tblCategorias;
+	}
+
+	public TableColumn<Categoria, Number> getColCatId() {
+		return colCatId;
+	}
+
+	public TableColumn<Categoria, String> getColCatNombre() {
+		return colCatNombre;
+	}
+
+	public TableColumn<Categoria, Number> getColCatSubCount() {
+		return colCatSubCount;
+	}
+
+	public TableColumn<Categoria, String> getColCatEstado() {
+		return colCatEstado;
+	}
+
+	public Label getLblAvisoSubcategorias() {
+		return lblAvisoSubcategorias;
+	}
+
+	public TextField getTxtCatNombre() {
+		return txtCatNombre;
+	}
+
+	public TextField getTxtCatDescripcion() {
+		return txtCatDescripcion;
+	}
+
+	public Button getBtnCatNuevo() {
+		return btnCatNuevo;
+	}
+
+	public Button getBtnCatGuardar() {
+		return btnCatGuardar;
+	}
+
+	public Button getBtnCatBajaLogica() {
+		return btnCatBajaLogica;
+	}
+
+	public CheckBox getChkMostrarInactivasSub() {
+		return chkMostrarInactivasSub;
+	}
+
+	public TableView<Subcategoria> getTblSubcategorias() {
+		return tblSubcategorias;
+	}
+
+	public TableColumn<Subcategoria, Number> getColSubId() {
+		return colSubId;
+	}
+
+	public TableColumn<Subcategoria, String> getColSubCategoria() {
+		return colSubCategoria;
+	}
+
+	public TableColumn<Subcategoria, String> getColSubNombre() {
+		return colSubNombre;
+	}
+
+	public TableColumn<Subcategoria, String> getColSubEstado() {
+		return colSubEstado;
+	}
+
+	public ComboBox<Categoria> getCmbSubCategoriaPadre() {
+		return cmbSubCategoriaPadre;
+	}
+
+	public TextField getTxtSubNombre() {
+		return txtSubNombre;
+	}
+
+	public TextField getTxtSubDescripcion() {
+		return txtSubDescripcion;
+	}
+
+	public Button getBtnSubNuevo() {
+		return btnSubNuevo;
+	}
+
+	public Button getBtnSubGuardar() {
+		return btnSubGuardar;
+	}
+
+	public Button getBtnSubBajaLogica() {
+		return btnSubBajaLogica;
+	}
+
+	// --- Getters Extras ---
+	public CheckBox getChkMostrarInactivosExt() {
+		return chkMostrarInactivosExt;
+	}
+
+	public TableView<ExtraCatalogo> getTblExtras() {
+		return tblExtras;
+	}
+
+	public TableColumn<ExtraCatalogo, Number> getColExtId() {
+		return colExtId;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtNombre() {
+		return colExtNombre;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtTipo() {
+		return colExtTipo;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtGrande() {
+		return colExtGrande;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtFamiliar() {
+		return colExtFamiliar;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtJumbo() {
+		return colExtJumbo;
+	}
+
+	public TableColumn<ExtraCatalogo, String> getColExtEstado() {
+		return colExtEstado;
+	}
+
+	public TextField getTxtExtNombre() {
+		return txtExtNombre;
+	}
+
+	public TextField getTxtExtTipo() {
+		return txtExtTipo;
+	}
+
+	public TextField getTxtExtGrande() {
+		return txtExtGrande;
+	}
+
+	public TextField getTxtExtFamiliar() {
+		return txtExtFamiliar;
+	}
+
+	public TextField getTxtExtJumbo() {
+		return txtExtJumbo;
+	}
+
+	public Button getBtnExtNuevo() {
+		return btnExtNuevo;
+	}
+
+	public Button getBtnExtGuardar() {
+		return btnExtGuardar;
+	}
+
+	public Button getBtnExtBajaLogica() {
+		return btnExtBajaLogica;
+	}
+
+	// --- Getters Repartidores ---
+	public CheckBox getChkMostrarInactivosRep() {
+		return chkMostrarInactivosRep;
+	}
+
+	public TableView<Repartidor> getTblRepartidores() {
+		return tblRepartidores;
+	}
+
+	public TableColumn<Repartidor, Number> getColRepId() {
+		return colRepId;
+	}
+
+	public TableColumn<Repartidor, String> getColRepNombre() {
+		return colRepNombre;
+	}
+
+	public TableColumn<Repartidor, String> getColRepTelefono() {
+		return colRepTelefono;
+	}
+
+	public TableColumn<Repartidor, String> getColRepEstado() {
+		return colRepEstado;
+	}
+
+	public TextField getTxtRepNombre() {
+		return txtRepNombre;
+	}
+
+	public TextField getTxtRepTelefono() {
+		return txtRepTelefono;
+	}
+
+	public Button getBtnRepNuevo() {
+		return btnRepNuevo;
+	}
+
+	public Button getBtnRepGuardar() {
+		return btnRepGuardar;
+	}
+
+	public Button getBtnRepBajaLogica() {
+		return btnRepBajaLogica;
 	}
 }

@@ -38,4 +38,9 @@ public class Categoria extends EntidadBase {
 	private String activoTexto() {
 		return isActivo() ? "" : " (Inactiva)";
 	}
+
+	@Override
+	public String toString() {
+		return getResumen();
+	}
 }
