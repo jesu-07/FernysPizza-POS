@@ -549,3 +549,16 @@
 .report-preview-scroll > .viewport {
 	-fx-background-color: #EFEBE4;
 }
+
+.chat-avatar-circle {
+	-fx-background-color: #FFFFFF;
+	-fx-border-color: #D7CEC2;
+	-fx-border-width: 1.5;
+	-fx-background-radius: 18;
+	-fx-border-radius: 18;
+	-fx-min-width: 36;
+	-fx-min-height: 36;
+	-fx-max-width: 36;
+	-fx-max-height: 36;
+	-fx-effect: dropshadow(three-pass-box, rgba(35, 31, 32, 0.08), 4, 0, 0, 1);
+}

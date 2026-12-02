@@ -2,6 +2,7 @@ package application.Controlador;
 
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -70,6 +71,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
@@ -125,6 +127,7 @@ public class CPrincipal {
 	private final ObservableList<Venta> listaDevVentas = FXCollections.observableArrayList();
 	private final ObservableList<DetalleDevolucion> listaDevLineas = FXCollections.observableArrayList();
 	private final ObservableList<Devolucion> listaDevolucionesHist = FXCollections.observableArrayList();
+	private Image avatarAsistenteIA;
 	private Venta ventaParaDevolucion;
 	private DetalleDevolucion lineaDevSeleccionada;
 	private Devolucion devolucionSeleccionada;
@@ -2977,7 +2980,7 @@ public class CPrincipal {
 	private void reiniciarChatIA() {
 		vista.getBoxIaMensajes().getChildren().clear();
 		vista.getLblIaEstadoConsulta().setText("Listo para consultar");
-		agregarBurbujaChat(false, "Asistente Ferny's",
+		agregarBurbujaChat(false, "Asistente Ferny´s dice:",
 				"Hola. Puedes usar los botones rápidos de arriba o escribirme cualquier duda sobre ventas, inventario, devoluciones o combos de Ferny's Pizza.");
 	}
 
@@ -3111,7 +3114,7 @@ public class CPrincipal {
 				vista.getBtnIaLimpiarChat().setDisable(false);
 				vista.getTxtIaPregunta().setDisable(false);
 				vista.getLblIaEstadoConsulta().setText("Respondido por: " + resp.getOrigen());
-				agregarBurbujaChat(false, "Asistente Ferny's (" + resp.getOrigen() + ")", resp.getContenido());
+				agregarBurbujaChat(false, "Asistente Ferny´s dice:", resp.getContenido());
 				vista.getTxtIaPregunta().requestFocus();
 			});
 		});
@@ -3119,8 +3122,29 @@ public class CPrincipal {
 		hilo.start();
 	}
 
+	private StackPane crearAvatarAsistente() {
+		if (avatarAsistenteIA == null) {
+			try (InputStream is = getClass().getResourceAsStream("/application/Vista/avatar_asistente.png")) {
+				if (is != null) {
+					avatarAsistenteIA = new Image(is, 28, 28, true, true);
+				}
+			} catch (Exception e) {
+			}
+		}
+		StackPane circulo = new StackPane();
+		circulo.getStyleClass().add("chat-avatar-circle");
+		if (avatarAsistenteIA != null) {
+			ImageView iv = new ImageView(avatarAsistenteIA);
+			iv.setFitWidth(24.0);
+			iv.setFitHeight(24.0);
+			iv.setPreserveRatio(true);
+			circulo.getChildren().add(iv);
+		}
+		return circulo;
+	}
+
 	private HBox crearIndicadorPensandoIA() {
-		Label lblAutor = new Label("Asistente Ferny's");
+		Label lblAutor = new Label("Asistente Ferny´s dice:");
 		lblAutor.getStyleClass().add("chat-author-bot");
 
 		ProgressIndicator spinner = new ProgressIndicator();
@@ -3138,9 +3162,9 @@ public class CPrincipal {
 		burbuja.setMaxWidth(360);
 		burbuja.getStyleClass().add("chat-bubble-bot");
 
-		HBox fila = new HBox(burbuja);
+		HBox fila = new HBox(8.0, crearAvatarAsistente(), burbuja);
 		fila.setFillHeight(false);
-		fila.setAlignment(Pos.CENTER_LEFT);
+		fila.setAlignment(Pos.BOTTOM_LEFT);
 		HBox.setMargin(burbuja, new Insets(2, 0, 2, 0));
 		fila.setUserData(lblPensando);
 		return fila;
@@ -3180,9 +3204,9 @@ public class CPrincipal {
 		burbuja.setMaxWidth(608);
 		burbuja.getStyleClass().add(esUsuario ? "chat-bubble-user" : "chat-bubble-bot");
 
-		HBox fila = new HBox(burbuja);
+		HBox fila = esUsuario ? new HBox(burbuja) : new HBox(8.0, crearAvatarAsistente(), burbuja);
 		fila.setFillHeight(false);
-		fila.setAlignment(esUsuario ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+		fila.setAlignment(esUsuario ? Pos.CENTER_RIGHT : Pos.BOTTOM_LEFT);
 		HBox.setMargin(burbuja, new Insets(2, 0, 2, 0));
 
 		vista.getBoxIaMensajes().getChildren().add(fila);
