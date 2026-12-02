@@ -14,7 +14,9 @@ import java.util.Optional;
 
 import application.Modelo.Categoria;
 import application.Modelo.Cliente;
+import application.Modelo.DetalleDevolucion;
 import application.Modelo.DetalleVenta;
+import application.Modelo.Devolucion;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MDatos;
 import application.Modelo.MovimientoInventario;
@@ -23,9 +25,11 @@ import application.Modelo.PagoVenta;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
+import application.Modelo.ServicioIA;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
 import application.Modelo.Venta;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -91,11 +95,21 @@ public class CPrincipal {
 
 	private final ObservableList<DetalleVenta> listaCarrito = FXCollections.observableArrayList();
 	private final ObservableList<Venta> listaHistorialVentas = FXCollections.observableArrayList();
+	private final Map<String, Image> cacheImagenesPos = new HashMap<>();
+	private boolean cargandoCategoriasPos = false;
 	private String canalVentaActual = "Domicilio";
 	private double posSubtotal = 0.0;
 	private double posDescuento = 0.0;
 	private double posIva = 0.0;
 	private double posTotal = 0.0;
+
+	private final ServicioIA servicioIA = new ServicioIA();
+	private final ObservableList<Venta> listaDevVentas = FXCollections.observableArrayList();
+	private final ObservableList<DetalleDevolucion> listaDevLineas = FXCollections.observableArrayList();
+	private final ObservableList<Devolucion> listaDevolucionesHist = FXCollections.observableArrayList();
+	private Venta ventaParaDevolucion;
+	private DetalleDevolucion lineaDevSeleccionada;
+	private Devolucion devolucionSeleccionada;
 
 	public CPrincipal(CVista vista, MDatos datos) {
 		this.vista = vista;
@@ -107,7 +121,10 @@ public class CPrincipal {
 		inicializarModuloVentas();
 		inicializarModuloTurnosYCortes();
 		inicializarModuloCotejo();
+		inicializarModuloDevoluciones();
+		inicializarModuloIA();
 		sincronizarEstadoTurno();
+		verificarOllamaAlIniciar();
 	}
 
 	private void inicializarNavegacion() {
@@ -155,6 +172,9 @@ public class CPrincipal {
 		} else if (indiceActivo == 3) {
 			cargarTurnosCotejo();
 			cargarCotejo();
+		} else if (indiceActivo == 4) {
+			cargarVentasParaDevolucion();
+			cargarHistorialDevoluciones();
 		} else if (indiceActivo == 6) {
 			cargarCategoriasInventario();
 			cargarInventario();
@@ -162,6 +182,8 @@ public class CPrincipal {
 		} else if (indiceActivo == 7) {
 			sincronizarEstadoTurno();
 			cargarHistorialCortes();
+		} else if (indiceActivo == 9) {
+			actualizarBadgeEstadoIA();
 		}
 	}
 
@@ -187,7 +209,7 @@ public class CPrincipal {
 		vista.getLblTotalProductos().setText(String.valueOf(datos.contarActivos("productos")));
 	}
 
-	// ==================== MODULO PRODUCTOS (PASO 4) ====================
+	// ==================== MODULO PRODUCTOS ====================
 
 	private void inicializarModuloProductos() {
 		configurarTablas();
@@ -1161,6 +1183,9 @@ public class CPrincipal {
 		sb.append("Ventas Tarj.:  ").append(formatearMoneda(c.getVentasTarjeta())).append(" (").append(c.getCantidadTarjeta()).append(")\n");
 		sb.append("Ventas Trans.: ").append(formatearMoneda(c.getVentasTransferencia())).append(" (").append(c.getCantidadTransferencia()).append(")\n");
 		sb.append("Descuentos:    ").append(formatearMoneda(c.getTotalDescuentos())).append("\n");
+		if (c.getTotalDevoluciones() > 0) {
+			sb.append("Devoluciones:  -").append(formatearMoneda(c.getTotalDevoluciones())).append("\n");
+		}
 		sb.append("TOTAL VENDIDO: ").append(formatearMoneda(c.getTotalVendido())).append("\n");
 		sb.append("----------------------------------------\n");
 		sb.append("Fondo mañana:  -").append(formatearMoneda(c.getFondoSiguienteDia())).append("\n");
@@ -1268,7 +1293,7 @@ public class CPrincipal {
 		return fecha.substring(11, 16);
 	}
 
-	// ==================== MODULO INVENTARIO (PASO 5) ====================
+	// ==================== MODULO INVENTARIO ====================
 
 	private void inicializarModuloInventario() {
 		configurarTablasInventario();
@@ -1551,7 +1576,7 @@ public class CPrincipal {
 		return p.isStockBajo() ? "STOCK BAJO" : "OK";
 	}
 
-	// ==================== MODULO VENTAS (PASO 7) ====================
+	// ==================== MODULO VENTAS ====================
 
 	private void inicializarModuloVentas() {
 		vista.getCmbLocModalidad().setItems(FXCollections.observableArrayList("Comiendo aquí", "Para llevar"));
@@ -1583,7 +1608,11 @@ public class CPrincipal {
 		vista.getBtnDomBuscarCliente().setOnAction(e -> buscarClienteManual());
 
 		vista.getTxtPosBuscar().textProperty().addListener((o, a, b) -> cargarCatalogoPos());
-		vista.getCmbPosCategoria().setOnAction(e -> cargarCatalogoPos());
+		vista.getCmbPosCategoria().setOnAction(e -> {
+			if (!cargandoCategoriasPos) {
+				cargarCatalogoPos();
+			}
+		});
 		vista.getBtnPosLimpiarFiltro().setOnAction(e -> {
 			vista.getTxtPosBuscar().clear();
 			if (!vista.getCmbPosCategoria().getItems().isEmpty()) {
@@ -1703,25 +1732,31 @@ public class CPrincipal {
 	}
 
 	private void cargarCategoriasPos() {
-		Categoria sel = vista.getCmbPosCategoria().getValue();
-		int idSel = sel != null ? sel.getId() : 0;
-		ObservableList<Categoria> opciones = FXCollections.observableArrayList();
-		opciones.add(new Categoria(0, "Todas las categorías", "", true));
-		opciones.addAll(datos.listarCategorias(true));
-		vista.getCmbPosCategoria().setItems(opciones);
-		Categoria restaurar = opciones.get(0);
-		for (Categoria c : opciones) {
-			if (c.getId() == idSel) {
-				restaurar = c;
-				break;
+		cargandoCategoriasPos = true;
+		try {
+			Categoria sel = vista.getCmbPosCategoria().getValue();
+			int idSel = sel != null ? sel.getId() : 0;
+			ObservableList<Categoria> opciones = FXCollections.observableArrayList();
+			opciones.add(new Categoria(0, "Todas las categorías", "", true));
+			opciones.addAll(datos.listarCategorias(true));
+			vista.getCmbPosCategoria().setItems(opciones);
+			Categoria restaurar = opciones.get(0);
+			for (Categoria c : opciones) {
+				if (c.getId() == idSel) {
+					restaurar = c;
+					break;
+				}
 			}
+			vista.getCmbPosCategoria().setValue(restaurar);
+		} finally {
+			cargandoCategoriasPos = false;
 		}
-		vista.getCmbPosCategoria().setValue(restaurar);
 	}
 
 	private void cargarCatalogoPos() {
 		vista.getFlowPosCatalogo().getChildren().clear();
 		List<Producto> activos = datos.listarProductosActivos();
+		Map<Integer, List<ProductoTamano>> mapaTamanos = datos.listarMapaTamanosActivos();
 		String filtro = textoSeguro(vista.getTxtPosBuscar().getText()).trim().toLowerCase();
 		Categoria cat = vista.getCmbPosCategoria().getValue();
 		int idCat = cat != null ? cat.getId() : 0;
@@ -1740,11 +1775,12 @@ public class CPrincipal {
 					continue;
 				}
 			}
-			vista.getFlowPosCatalogo().getChildren().add(crearTarjetaProductoPos(p));
+			List<ProductoTamano> tamanos = mapaTamanos.getOrDefault(p.getId(), List.of());
+			vista.getFlowPosCatalogo().getChildren().add(crearTarjetaProductoPos(p, tamanos));
 		}
 	}
 
-	private VBox crearTarjetaProductoPos(Producto p) {
+	private VBox crearTarjetaProductoPos(Producto p, List<ProductoTamano> tamanos) {
 		VBox card = new VBox(6.0);
 		card.setPrefWidth(166.0);
 		card.setAlignment(Pos.TOP_CENTER);
@@ -1765,7 +1801,6 @@ public class CPrincipal {
 		lblNombre.getStyleClass().add("field-label");
 		lblNombre.setAlignment(Pos.CENTER);
 
-		List<ProductoTamano> tamanos = datos.listarTamanosPorProducto(p.getId(), true);
 		String precioTexto = tamanos.isEmpty() ? formatearMoneda(p.getPrecioVenta())
 				: "Desde " + formatearMoneda(tamanos.get(0).getPrecio());
 		Label lblPrecio = new Label(precioTexto);
@@ -1788,7 +1823,14 @@ public class CPrincipal {
 		try {
 			File archivo = new File(ruta);
 			if (archivo.exists()) {
-				return new Image(archivo.toURI().toString(), 130, 82, true, true);
+				String clave = archivo.getAbsolutePath() + "|" + archivo.lastModified();
+				Image enCache = cacheImagenesPos.get(clave);
+				if (enCache != null) {
+					return enCache;
+				}
+				Image nueva = new Image(archivo.toURI().toString(), 130, 82, true, true, true);
+				cacheImagenesPos.put(clave, nueva);
+				return nueva;
 			}
 		} catch (Exception e) {
 			return null;
@@ -2278,6 +2320,441 @@ public class CPrincipal {
 			sb.append(" | ").append(d.getNotasCocina());
 		}
 		return sb.toString();
+	}
+
+	// ==================== MODULO DEVOLUCIONES ====================
+
+	private void inicializarModuloDevoluciones() {
+		vista.getColDevVenFolio().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolio())));
+		vista.getColDevVenFecha().setCellValueFactory(c -> new SimpleStringProperty(textoCortoFecha(c.getValue().getFechaVenta())));
+		vista.getColDevVenCliente().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreClientePedido())));
+		vista.getColDevVenCanal().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCanalVenta())));
+		vista.getColDevVenTotal().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getTotal())));
+		vista.getColDevVenEstado().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getEstado())));
+		vista.getTblDevVentas().setItems(listaDevVentas);
+
+		vista.getColDevLinProducto().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreProducto())));
+		vista.getColDevLinComprado().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadComprada()));
+		vista.getColDevLinYaDev().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadYaDevuelta()));
+		vista.getColDevLinDevolver().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadADevolver()));
+		vista.getColDevLinMonto().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getMontoDevuelto())));
+		vista.getTblDevLineas().setItems(listaDevLineas);
+
+		vista.getColDevHistFolio().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolioDevolucion())));
+		vista.getColDevHistFecha().setCellValueFactory(c -> new SimpleStringProperty(textoCortoFecha(c.getValue().getFechaDevolucion())));
+		vista.getColDevHistVenta().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolioVenta())));
+		vista.getColDevHistCliente().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getClienteVenta())));
+		vista.getColDevHistTipo().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getTipoDevolucion())));
+		vista.getColDevHistTotal().setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getTotalDevuelto())));
+		vista.getColDevHistMotivo().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getMotivo())));
+		vista.getTblDevolucionesHist().setItems(listaDevolucionesHist);
+
+		vista.getTblDevVentas().getSelectionModel().selectedItemProperty().addListener((obs, oldV, nueva) -> {
+			ventaParaDevolucion = nueva;
+			cargarLineasVentaParaDevolucion(nueva);
+		});
+
+		vista.getTblDevLineas().getSelectionModel().selectedItemProperty().addListener((obs, oldV, nueva) -> {
+			lineaDevSeleccionada = nueva;
+			if (nueva != null) {
+				vista.getTxtDevCantParcial().setText(String.valueOf(nueva.getCantidadADevolver()));
+			}
+		});
+
+		vista.getTblDevolucionesHist().getSelectionModel().selectedItemProperty().addListener((obs, oldV, nueva) -> {
+			devolucionSeleccionada = nueva;
+			if (nueva != null) {
+				vista.getTxtAreaDevComprobante().setText(construirComprobanteDevolucion(nueva));
+			} else {
+				vista.getTxtAreaDevComprobante().clear();
+			}
+		});
+
+		vista.getChkDevTotal().selectedProperty().addListener((obs, oldV, esTotal) -> {
+			actualizarModoDevolucion(esTotal);
+		});
+
+		vista.getBtnDevHoy().setOnAction(e -> {
+			vista.getDpDevFecha().setValue(LocalDate.now());
+			cargarVentasParaDevolucion();
+		});
+		vista.getBtnDevBuscar().setOnAction(e -> cargarVentasParaDevolucion());
+		vista.getBtnDevVerTodas().setOnAction(e -> {
+			vista.getDpDevFecha().setValue(null);
+			vista.getTxtDevBuscarVenta().clear();
+			cargarVentasParaDevolucion();
+		});
+		vista.getTxtDevBuscarVenta().setOnAction(e -> cargarVentasParaDevolucion());
+
+		vista.getBtnDevAplicarCant().setOnAction(e -> aplicarCantidadParcialDevolucion());
+		vista.getBtnDevTodaLinea().setOnAction(e -> {
+			if (lineaDevSeleccionada != null) {
+				vista.getChkDevTotal().setSelected(false);
+				lineaDevSeleccionada.setCantidadADevolver(lineaDevSeleccionada.getDisponibleParaDevolver());
+				vista.getTblDevLineas().refresh();
+				recalcularTotalDevolucion();
+			}
+		});
+		vista.getBtnDevCeroLinea().setOnAction(e -> {
+			if (lineaDevSeleccionada != null) {
+				vista.getChkDevTotal().setSelected(false);
+				lineaDevSeleccionada.setCantidadADevolver(0);
+				vista.getTblDevLineas().refresh();
+				recalcularTotalDevolucion();
+			}
+		});
+
+		vista.getBtnDevConfirmar().setOnAction(e -> confirmarDevolucion());
+
+		vista.getBtnDevHistFiltrar().setOnAction(e -> cargarHistorialDevoluciones());
+		vista.getBtnDevHistVerTodas().setOnAction(e -> {
+			vista.getDpDevHistFecha().setValue(null);
+			vista.getTxtDevHistBuscar().clear();
+			cargarHistorialDevoluciones();
+		});
+		vista.getBtnDevReimprimirComprobante().setOnAction(e -> {
+			if (devolucionSeleccionada == null) {
+				mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona una devolución del historial.");
+				return;
+			}
+			mostrarComprobanteDevolucionDialogo(devolucionSeleccionada);
+		});
+
+		actualizarModoDevolucion(true);
+		cargarVentasParaDevolucion();
+		cargarHistorialDevoluciones();
+	}
+
+	private void cargarVentasParaDevolucion() {
+		LocalDate fecha = vista.getDpDevFecha().getValue();
+		String filtro = vista.getTxtDevBuscarVenta().getText();
+		listaDevVentas.setAll(datos.listarVentasElegiblesDevolucion(fecha, filtro));
+		if (listaDevVentas.isEmpty()) {
+			ventaParaDevolucion = null;
+			listaDevLineas.clear();
+			vista.getLblDevVentaSeleccionada().setText("No hay ventas elegibles con ese filtro.");
+			recalcularTotalDevolucion();
+		}
+	}
+
+	private void cargarLineasVentaParaDevolucion(Venta v) {
+		if (v == null) {
+			listaDevLineas.clear();
+			vista.getLblDevVentaSeleccionada().setText("Selecciona una venta de la tabla");
+			recalcularTotalDevolucion();
+			return;
+		}
+		vista.getLblDevVentaSeleccionada().setText(String.format("Venta %s | Cliente: %s | Total: %s | Estado: %s",
+				v.getFolio(), textoSeguro(v.getNombreClientePedido()), formatearMoneda(v.getTotal()),
+				textoSeguro(v.getEstado())));
+		listaDevLineas.setAll(datos.listarLineasParaDevolucion(v));
+		actualizarModoDevolucion(vista.getChkDevTotal().isSelected());
+	}
+
+	private void actualizarModoDevolucion(boolean esTotal) {
+		vista.getBoxDevParcialControles().setDisable(esTotal);
+		for (DetalleDevolucion l : listaDevLineas) {
+			l.setCantidadADevolver(esTotal ? l.getDisponibleParaDevolver() : l.getCantidadADevolver());
+		}
+		vista.getTblDevLineas().refresh();
+		recalcularTotalDevolucion();
+	}
+
+	private void aplicarCantidadParcialDevolucion() {
+		if (lineaDevSeleccionada == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona un producto de la venta para editar la cantidad.");
+			return;
+		}
+		int cant = parseInt(vista.getTxtDevCantParcial().getText(), -1);
+		if (cant < 0 || cant > lineaDevSeleccionada.getDisponibleParaDevolver()) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Cantidad inválida",
+					"Ingresa un valor entre 0 y " + lineaDevSeleccionada.getDisponibleParaDevolver() + ".");
+			return;
+		}
+		vista.getChkDevTotal().setSelected(false);
+		lineaDevSeleccionada.setCantidadADevolver(cant);
+		vista.getTblDevLineas().refresh();
+		recalcularTotalDevolucion();
+	}
+
+	private void recalcularTotalDevolucion() {
+		double total = 0.0;
+		for (DetalleDevolucion l : listaDevLineas) {
+			total += l.getMontoDevuelto();
+		}
+		vista.getLblDevTotalAReembolsar().setText(formatearMoneda(total));
+	}
+
+	private void confirmarDevolucion() {
+		if (ventaParaDevolucion == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona primero la venta a devolver.");
+			return;
+		}
+		if ("DEVUELTA_TOTAL".equalsIgnoreCase(ventaParaDevolucion.getEstado())) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Esta venta ya fue devuelta en su totalidad.");
+			return;
+		}
+		String motivo = vista.getTxtDevMotivo().getText().trim();
+		if (motivo.isEmpty()) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Campo requerido", "Escribe el motivo de la devolución.");
+			return;
+		}
+		int unidades = 0;
+		boolean esTotalReal = true;
+		for (DetalleDevolucion l : listaDevLineas) {
+			unidades += l.getCantidadADevolver();
+			if (l.getCantidadADevolver() < l.getDisponibleParaDevolver()) {
+				esTotalReal = false;
+			}
+		}
+		if (unidades <= 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Debes indicar al menos 1 unidad a devolver.");
+			return;
+		}
+
+		String tipo = (vista.getChkDevTotal().isSelected() || esTotalReal) ? "TOTAL" : "PARCIAL";
+		Devolucion dev = datos.registrarDevolucion(ventaParaDevolucion, tipo, motivo, listaDevLineas);
+		if (dev == null) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo registrar la devolución en Access.");
+			return;
+		}
+
+		vista.getTxtDevMotivo().clear();
+		sincronizarEstadoTurno();
+		cargarInventario();
+		cargarMovimientosInventario();
+		cargarVentasParaDevolucion();
+		cargarLineasVentaParaDevolucion(ventaParaDevolucion);
+		cargarHistorialDevoluciones();
+		mostrarComprobanteDevolucionDialogo(dev);
+	}
+
+	private void cargarHistorialDevoluciones() {
+		LocalDate fecha = vista.getDpDevHistFecha().getValue();
+		String filtro = vista.getTxtDevHistBuscar().getText();
+		listaDevolucionesHist.setAll(datos.listarDevoluciones(fecha, filtro));
+		if (!listaDevolucionesHist.isEmpty()) {
+			vista.getTblDevolucionesHist().getSelectionModel().select(0);
+		} else {
+			vista.getTxtAreaDevComprobante().setText("No hay devoluciones registradas con ese filtro.");
+		}
+	}
+
+	private void mostrarComprobanteDevolucionDialogo(Devolucion dev) {
+		Alert dlg = new Alert(Alert.AlertType.INFORMATION);
+		dlg.setTitle("Comprobante de Devolución");
+		dlg.setHeaderText("Ferny's Pizza — Comprobante " + textoSeguro(dev.getFolioDevolucion()));
+		TextArea area = new TextArea(construirComprobanteDevolucion(dev));
+		area.setEditable(false);
+		area.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 12px;");
+		area.setPrefSize(440, 380);
+		dlg.getDialogPane().setContent(area);
+		dlg.showAndWait();
+	}
+
+	private String construirComprobanteDevolucion(Devolucion dev) {
+		List<DetalleDevolucion> detalles = datos.listarDetallesDeDevolucion(dev.getId());
+		StringBuilder sb = new StringBuilder();
+		sb.append("========================================\n");
+		sb.append("          FERNY'S PIZZA POS\n");
+		sb.append("      COMPROBANTE DE DEVOLUCIÓN\n");
+		sb.append("========================================\n");
+		sb.append("Folio Dev.:    ").append(textoSeguro(dev.getFolioDevolucion())).append("\n");
+		sb.append("Venta origen:  ").append(textoSeguro(dev.getFolioVenta())).append("\n");
+		sb.append("Cliente:       ").append(textoSeguro(dev.getClienteVenta())).append("\n");
+		sb.append("Fecha:         ").append(textoCortoFecha(dev.getFechaDevolucion())).append("\n");
+		sb.append("Tipo:          ").append(textoSeguro(dev.getTipoDevolucion())).append("\n");
+		sb.append("Motivo:        ").append(textoSeguro(dev.getMotivo())).append("\n");
+		sb.append("----------------------------------------\n");
+		sb.append("Productos devueltos (stock repuesto):\n");
+		for (DetalleDevolucion dd : detalles) {
+			sb.append(String.format("  %dx %-22s %s\n", dd.getCantidadADevolver(),
+					textoSeguro(dd.getNombreProducto()), formatearMoneda(dd.getMontoDevuelto())));
+		}
+		sb.append("----------------------------------------\n");
+		sb.append("TOTAL DEVUELTO: ").append(formatearMoneda(dev.getTotalDevuelto())).append("\n");
+		sb.append("========================================");
+		return sb.toString();
+	}
+
+	// ==================== ASISTENTE IA Y DETECCION OLLAMA ====================
+
+	private void inicializarModuloIA() {
+		vista.getBtnIaVerificarConfig().setOnAction(e -> verificarOllamaInteractivo());
+		vista.getBtnIaResumenVentas().setOnAction(e -> ejecutarConsultaIA("RESUMEN", ""));
+		vista.getBtnIaReabastecimiento().setOnAction(e -> ejecutarConsultaIA("REABASTECIMIENTO", ""));
+		vista.getBtnIaCombos().setOnAction(e -> ejecutarConsultaIA("COMBOS", ""));
+		vista.getBtnIaLimpiarChat().setOnAction(e -> reiniciarChatIA());
+		vista.getBtnIaEnviar().setOnAction(e -> {
+			String pregunta = vista.getTxtIaPregunta().getText().trim();
+			if (!pregunta.isEmpty()) {
+				vista.getTxtIaPregunta().clear();
+				ejecutarConsultaIA("LIBRE", pregunta);
+			}
+		});
+		vista.getTxtIaPregunta().setOnAction(e -> vista.getBtnIaEnviar().fire());
+		reiniciarChatIA();
+		actualizarBadgeEstadoIA();
+	}
+
+	private void reiniciarChatIA() {
+		vista.getBoxIaMensajes().getChildren().clear();
+		vista.getLblIaEstadoConsulta().setText("Listo para consultar");
+		agregarBurbujaChat(false, "Asistente Ferny's",
+				"Hola. Puedes usar los botones rápidos de arriba o escribirme cualquier duda sobre ventas, inventario, devoluciones o combos de Ferny's Pizza.");
+	}
+
+	private void verificarOllamaAlIniciar() {
+		Thread hilo = new Thread(() -> {
+			ServicioIA.EstadoOllama estado = servicioIA.verificarEntorno();
+			Platform.runLater(() -> {
+				aplicarBadgeEstadoIA(estado);
+				if (!estado.isListo()) {
+					mostrarDialogoUnificadoInstalacionIA(estado);
+				}
+			});
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void verificarOllamaInteractivo() {
+		vista.getLblIaEstadoModelo().setText("Verificando entorno IA...");
+		Thread hilo = new Thread(() -> {
+			ServicioIA.EstadoOllama estado = servicioIA.verificarEntorno();
+			Platform.runLater(() -> {
+				aplicarBadgeEstadoIA(estado);
+				if (estado.isListo()) {
+					mostrarAlerta(Alert.AlertType.INFORMATION, "Asistente de IA listo",
+							"Ollama y el modelo local " + ServicioIA.MODELO_PRINCIPAL
+									+ " están instalados y listos para usarse.");
+				} else {
+					mostrarDialogoUnificadoInstalacionIA(estado);
+				}
+			});
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void actualizarBadgeEstadoIA() {
+		Thread hilo = new Thread(() -> {
+			ServicioIA.EstadoOllama estado = servicioIA.verificarEntorno();
+			Platform.runLater(() -> aplicarBadgeEstadoIA(estado));
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void aplicarBadgeEstadoIA(ServicioIA.EstadoOllama estado) {
+		vista.getLblIaEstadoModelo().getStyleClass().removeAll("ok-banner", "warning-banner");
+		if (estado != null && estado.isListo() && estado.isServicioActivo()) {
+			vista.getLblIaEstadoModelo().setText("Ollama Local Activo (" + ServicioIA.MODELO_PRINCIPAL + ")");
+			vista.getLblIaEstadoModelo().getStyleClass().add("ok-banner");
+		} else if (estado != null && estado.isOllamaInstalado() && !estado.isModeloInstalado()) {
+			vista.getLblIaEstadoModelo().setText("Falta modelo " + ServicioIA.MODELO_PRINCIPAL + " (Modo Respaldo Java)");
+			vista.getLblIaEstadoModelo().getStyleClass().add("warning-banner");
+		} else {
+			vista.getLblIaEstadoModelo().setText("Sin Ollama local (Modo Respaldo Java)");
+			vista.getLblIaEstadoModelo().getStyleClass().add("warning-banner");
+		}
+	}
+
+	private void mostrarDialogoUnificadoInstalacionIA(ServicioIA.EstadoOllama estado) {
+		String faltante;
+		if (!estado.isOllamaInstalado()) {
+			faltante = "No se encontró Ollama ni el modelo local " + ServicioIA.MODELO_PRINCIPAL + " en este equipo.";
+		} else {
+			faltante = "Ollama está instalado, pero falta descargar el modelo local " + ServicioIA.MODELO_PRINCIPAL + ".";
+		}
+
+		Alert dialogo = new Alert(Alert.AlertType.CONFIRMATION);
+		dialogo.setTitle("Asistente de Inteligencia Artificial — Configuración");
+		dialogo.setHeaderText("Se requiere Ollama y el modelo local " + ServicioIA.MODELO_PRINCIPAL);
+		dialogo.setContentText(faltante
+				+ "\n\n¿Deseas instalarlos ahora para aprovechar todas las funciones del Asistente de IA del Punto de Venta?\n\n"
+				+ "Si decides continuar sin instalarlo, el sistema funcionará con normalidad usando el modo de análisis local integrado.");
+
+		ButtonType btnInstalar = new ButtonType("Sí, instalar ahora", ButtonBar.ButtonData.YES);
+		ButtonType btnContinuar = new ButtonType("Continuar sin IA local", ButtonBar.ButtonData.NO);
+		dialogo.getButtonTypes().setAll(btnInstalar, btnContinuar);
+
+		Optional<ButtonType> respuesta = dialogo.showAndWait();
+		if (respuesta.isPresent() && respuesta.get() == btnInstalar) {
+			servicioIA.lanzarInstalacionAsistida(estado);
+		}
+	}
+
+	private void ejecutarConsultaIA(String tipo, String pregunta) {
+		String mensajeUsuario;
+		if ("RESUMEN".equals(tipo)) {
+			mensajeUsuario = "Genera un resumen ejecutivo de ventas";
+		} else if ("REABASTECIMIENTO".equals(tipo)) {
+			mensajeUsuario = "Analiza inventario y sugiere reabastecimiento";
+		} else if ("COMBOS".equals(tipo)) {
+			mensajeUsuario = "Recomienda combos y promociones";
+		} else {
+			mensajeUsuario = pregunta;
+		}
+		agregarBurbujaChat(true, "Tú", mensajeUsuario);
+
+		vista.getBtnIaResumenVentas().setDisable(true);
+		vista.getBtnIaReabastecimiento().setDisable(true);
+		vista.getBtnIaCombos().setDisable(true);
+		vista.getBtnIaEnviar().setDisable(true);
+		vista.getBtnIaLimpiarChat().setDisable(true);
+		vista.getLblIaEstadoConsulta().setText("Analizando datos de Ferny's Pizza...");
+
+		Thread hilo = new Thread(() -> {
+			ServicioIA.RespuestaIA resp;
+			if ("RESUMEN".equals(tipo)) {
+				resp = servicioIA.generarResumenEjecutivo(datos);
+			} else if ("REABASTECIMIENTO".equals(tipo)) {
+				resp = servicioIA.generarSugerenciaReabastecimiento(datos);
+			} else if ("COMBOS".equals(tipo)) {
+				resp = servicioIA.generarRecomendacionCombos(datos);
+			} else {
+				resp = servicioIA.responderConsultaLibre(pregunta, datos);
+			}
+
+			Platform.runLater(() -> {
+				vista.getBtnIaResumenVentas().setDisable(false);
+				vista.getBtnIaReabastecimiento().setDisable(false);
+				vista.getBtnIaCombos().setDisable(false);
+				vista.getBtnIaEnviar().setDisable(false);
+				vista.getBtnIaLimpiarChat().setDisable(false);
+				vista.getLblIaEstadoConsulta().setText("Respondido por: " + resp.getOrigen());
+				agregarBurbujaChat(false, "Asistente Ferny's (" + resp.getOrigen() + ")", resp.getContenido());
+			});
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void agregarBurbujaChat(boolean esUsuario, String autor, String texto) {
+		Label lblAutor = new Label(autor);
+		lblAutor.getStyleClass().add(esUsuario ? "chat-author-user" : "chat-author-bot");
+
+		Label lblTexto = new Label(texto);
+		lblTexto.setWrapText(true);
+		lblTexto.setMaxWidth(580);
+		lblTexto.getStyleClass().add(esUsuario ? "chat-text-user" : "chat-text-bot");
+
+		VBox burbuja = new VBox(4.0, lblAutor, lblTexto);
+		burbuja.setMaxWidth(608);
+		burbuja.getStyleClass().add(esUsuario ? "chat-bubble-user" : "chat-bubble-bot");
+
+		HBox fila = new HBox(burbuja);
+		fila.setFillHeight(false);
+		fila.setAlignment(esUsuario ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+		HBox.setMargin(burbuja, new Insets(2, 0, 2, 0));
+
+		vista.getBoxIaMensajes().getChildren().add(fila);
+		Platform.runLater(() -> {
+			vista.getBoxIaMensajes().applyCss();
+			vista.getBoxIaMensajes().layout();
+			vista.getScrollIaChat().setVvalue(1.0);
+		});
 	}
 
 	// ==================== UTILIDADES ====================
