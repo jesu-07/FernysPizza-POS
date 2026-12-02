@@ -1900,24 +1900,33 @@ public class CPrincipal {
 			contenido.getChildren().add(boxExtras);
 		}
 
-		contenido.getChildren().add(new Label("Indicaciones rápidas de cocina:"));
-		String[] chips = { "Sin cebolla", "Sin piña", "Más cocida", "Menos salsa", "Extra salsa", "Partida en 12" };
-		FlowPane flowChips = new FlowPane(6.0, 6.0);
+		Subcategoria subWizard = mapaSubcategorias.get(p.getIdSubcategoria());
+		Categoria catWizard = subWizard != null ? mapaCategorias.get(subWizard.getIdCategoria()) : null;
+		String nombreCatWizard = catWizard != null ? textoSeguro(catWizard.getNombre()).toLowerCase() : "";
+		boolean esPizza = nombreCatWizard.contains("pizza");
+		boolean esBebida = nombreCatWizard.contains("bebida") || nombreCatWizard.contains("refresc");
+
 		List<ToggleButton> botonesChips = new ArrayList<>();
-		for (String chip : chips) {
-			ToggleButton tb = new ToggleButton(chip);
-			tb.getStyleClass().add("chip-btn");
-			tb.selectedProperty().addListener((o, a, b) -> {
-				tb.getStyleClass().removeAll("chip-btn", "chip-btn-active");
-				tb.getStyleClass().add(b ? "chip-btn-active" : "chip-btn");
-			});
-			botonesChips.add(tb);
-			flowChips.getChildren().add(tb);
+		if (esPizza) {
+			contenido.getChildren().add(new Label("Indicaciones rápidas de cocina:"));
+			String[] chips = { "Sin cebolla", "Sin piña", "Más cocida", "Menos salsa", "Extra salsa", "Partida en 12" };
+			FlowPane flowChips = new FlowPane(6.0, 6.0);
+			for (String chip : chips) {
+				ToggleButton tb = new ToggleButton(chip);
+				tb.getStyleClass().add("chip-btn");
+				tb.selectedProperty().addListener((o, a, b) -> {
+					tb.getStyleClass().removeAll("chip-btn", "chip-btn-active");
+					tb.getStyleClass().add(b ? "chip-btn-active" : "chip-btn");
+				});
+				botonesChips.add(tb);
+				flowChips.getChildren().add(tb);
+			}
+			contenido.getChildren().add(flowChips);
 		}
-		contenido.getChildren().add(flowChips);
 
 		TextField txtNotas = new TextField();
-		txtNotas.setPromptText("Notas adicionales (ej. salsa BBQ/Búfalo, sabor de refresco...)");
+		txtNotas.setPromptText(esBebida ? "Notas adicionales (ej. bien fría, sin popote...)"
+				: "Notas adicionales (ej. salsa aparte, indicaciones...)");
 		contenido.getChildren().addAll(new Label("Notas:"), txtNotas);
 
 		Spinner<Integer> spCantidad = new Spinner<>(1, disponible, 1);
