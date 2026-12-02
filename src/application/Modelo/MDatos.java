@@ -534,6 +534,121 @@ public class MDatos implements GestionDatos<Producto> {
 				parseDouble(f[7]), parseDouble(f[8]), parseDouble(f[9]), f[10], f[11]);
 	}
 
+	// ==================== INVENTARIO ====================
+
+	public List<Producto> listarProductosActivos() {
+		List<Producto> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultar("productos",
+				"id_producto, sku, nombre, descripcion, id_subcategoria, precio_compra, precio_venta, stock_actual, stock_minimo, unidad_medida, imagen_ruta, activo",
+				"activo = true ORDER BY nombre");
+		for (String[] f : filas) {
+			lista.add(mapearProducto(f));
+		}
+		return lista;
+	}
+
+	public List<Producto> listarProductosStockBajo() {
+		List<Producto> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultar("productos",
+				"id_producto, sku, nombre, descripcion, id_subcategoria, precio_compra, precio_venta, stock_actual, stock_minimo, unidad_medida, imagen_ruta, activo",
+				"activo = true AND stock_actual <= stock_minimo ORDER BY stock_actual ASC, nombre");
+		for (String[] f : filas) {
+			lista.add(mapearProducto(f));
+		}
+		return lista;
+	}
+
+	public boolean registrarMovimientoInventario(int idProducto, String tipoMovimiento, int cantidad, String motivo) {
+		Producto producto = buscarPorId(idProducto);
+		if (producto == null || tipoMovimiento == null) {
+			return false;
+		}
+		String tipo = tipoMovimiento.trim().toUpperCase();
+		int stockAnterior = producto.getStockActual();
+		int stockNuevo;
+		int cantidadMovimiento;
+
+		if ("ENTRADA".equals(tipo) || "DEVOLUCION".equals(tipo)) {
+			if (cantidad <= 0) {
+				return false;
+			}
+			stockNuevo = stockAnterior + cantidad;
+			cantidadMovimiento = cantidad;
+		} else if ("SALIDA".equals(tipo) || "VENTA".equals(tipo)) {
+			if (cantidad <= 0 || cantidad > stockAnterior) {
+				return false;
+			}
+			stockNuevo = stockAnterior - cantidad;
+			cantidadMovimiento = cantidad;
+		} else if ("AJUSTE".equals(tipo)) {
+			if (cantidad < 0) {
+				return false;
+			}
+			stockNuevo = cantidad;
+			cantidadMovimiento = Math.abs(stockNuevo - stockAnterior);
+		} else {
+			return false;
+		}
+
+		boolean actualizado = baseDatos.ejecutarActualizacion(
+				"UPDATE productos SET stock_actual = ? WHERE id_producto = ?", stockNuevo, idProducto);
+		if (!actualizado) {
+			return false;
+		}
+
+		String motivoFinal = (motivo == null || motivo.trim().isEmpty()) ? tipo : motivo.trim();
+		int idUsuario = obtenerIdUsuarioPorDefecto();
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		int idMovimiento = baseDatos.insertarYObtenerId("movimientos_inventario",
+				"id_producto, id_usuario, tipo_movimiento, cantidad, stock_anterior, stock_nuevo, motivo, fecha_movimiento",
+				new Object[] { idProducto, idUsuario, tipo, cantidadMovimiento, stockAnterior, stockNuevo, motivoFinal,
+						ahora });
+		return idMovimiento > 0;
+	}
+
+	public boolean actualizarStockMinimo(int idProducto, int stockMinimo) {
+		if (idProducto <= 0 || stockMinimo < 0) {
+			return false;
+		}
+		return baseDatos.ejecutarActualizacion("UPDATE productos SET stock_minimo = ? WHERE id_producto = ?",
+				stockMinimo, idProducto);
+	}
+
+	public List<MovimientoInventario> listarMovimientosInventario(LocalDate fecha, String tipoFiltro,
+			String textoProducto) {
+		List<MovimientoInventario> lista = new ArrayList<>();
+		StringBuilder sql = new StringBuilder(
+				"SELECT m.id_movimiento, m.id_producto, p.nombre, m.id_usuario, m.tipo_movimiento, m.cantidad, m.stock_anterior, m.stock_nuevo, m.motivo, m.fecha_movimiento "
+						+ "FROM movimientos_inventario m INNER JOIN productos p ON m.id_producto = p.id_producto WHERE 1 = 1");
+		List<Object> params = new ArrayList<>();
+
+		if (fecha != null) {
+			Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+			Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+			sql.append(" AND m.fecha_movimiento >= ? AND m.fecha_movimiento < ?");
+			params.add(inicio);
+			params.add(fin);
+		}
+		if (tipoFiltro != null && !tipoFiltro.trim().isEmpty() && !"Todos".equalsIgnoreCase(tipoFiltro.trim())) {
+			sql.append(" AND m.tipo_movimiento = ?");
+			params.add(tipoFiltro.trim().toUpperCase());
+		}
+		if (textoProducto != null && !textoProducto.trim().isEmpty()) {
+			String filtro = "%" + textoProducto.trim().toLowerCase() + "%";
+			sql.append(" AND (LOWER(p.nombre) LIKE ? OR LOWER(p.sku) LIKE ?)");
+			params.add(filtro);
+			params.add(filtro);
+		}
+		sql.append(" ORDER BY m.id_movimiento DESC");
+
+		ArrayList<String[]> filas = baseDatos.consultarSql(sql.toString(), params.toArray());
+		for (String[] f : filas) {
+			lista.add(new MovimientoInventario(parseInt(f[0]), parseInt(f[1]), f[2], parseInt(f[3]), f[4],
+					parseInt(f[5]), parseInt(f[6]), parseInt(f[7]), f[8], f[9]));
+		}
+		return lista;
+	}
+
 	// ==================== UTILIDADES PRIVADAS ====================
 
 	private Producto mapearProducto(String[] f) {
