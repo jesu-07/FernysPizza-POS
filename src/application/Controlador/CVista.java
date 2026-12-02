@@ -1,6 +1,7 @@
 package application.Controlador;
 
 import application.Modelo.Categoria;
+import application.Modelo.DetalleVenta;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
@@ -9,6 +10,7 @@ import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
+import application.Modelo.Venta;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -21,6 +23,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -948,6 +951,105 @@ public class CVista {
 	@FXML
 	private TableColumn<MovimientoInventario, String> colMovMotivo;
 
+	@FXML
+	private CheckBox chkDomTicketImpreso;
+	@FXML
+	private TextField txtDomTelefono;
+	@FXML
+	private Button btnDomBuscarCliente;
+	@FXML
+	private TextField txtDomNombre;
+	@FXML
+	private TextField txtDomDireccion;
+	@FXML
+	private ComboBox<Repartidor> cmbDomRepartidor;
+	@FXML
+	private Label lblDomClienteSugerencia;
+	@FXML
+	private VBox boxDomicilioWorkspace;
+	@FXML
+	private TextField txtLocNombreMesa;
+	@FXML
+	private ComboBox<String> cmbLocModalidad;
+	@FXML
+	private VBox boxLocalWorkspace;
+	@FXML
+	private TabPane tabPaneVentas;
+	@FXML
+	private TextField txtPosBuscar;
+	@FXML
+	private ComboBox<Categoria> cmbPosCategoria;
+	@FXML
+	private Button btnPosLimpiarFiltro;
+	@FXML
+	private FlowPane flowPosCatalogo;
+	@FXML
+	private Button btnCarMas;
+	@FXML
+	private Button btnCarMenos;
+	@FXML
+	private Button btnCarQuitar;
+	@FXML
+	private Button btnCarVaciar;
+	@FXML
+	private TableView<DetalleVenta> tblPosCarrito;
+	@FXML
+	private TableColumn<DetalleVenta, String> colCarProducto;
+	@FXML
+	private TableColumn<DetalleVenta, String> colCarTamano;
+	@FXML
+	private TableColumn<DetalleVenta, Number> colCarCant;
+	@FXML
+	private TableColumn<DetalleVenta, String> colCarSubtotal;
+	@FXML
+	private TextField txtPosDescuento;
+	@FXML
+	private CheckBox chkPosAplicarIva;
+	@FXML
+	private Label lblPosSubtotal;
+	@FXML
+	private Label lblPosIva;
+	@FXML
+	private Label lblPosTotal;
+	@FXML
+	private TextField txtPosPagoEfectivo;
+	@FXML
+	private TextField txtPosPagoTarjeta;
+	@FXML
+	private TextField txtPosPagoTransfer;
+	@FXML
+	private Label lblPosCambio;
+	@FXML
+	private Button btnPosConfirmarVenta;
+	@FXML
+	private DatePicker dpVenFecha;
+	@FXML
+	private Button btnVenHoy;
+	@FXML
+	private TextField txtVenBuscar;
+	@FXML
+	private Button btnVenFiltrar;
+	@FXML
+	private Button btnVenVerTicket;
+	@FXML
+	private Button btnVenCancelar;
+	@FXML
+	private TableView<Venta> tblVentasHistorial;
+	@FXML
+	private TableColumn<Venta, String> colVenFolio;
+	@FXML
+	private TableColumn<Venta, String> colVenFecha;
+	@FXML
+	private TableColumn<Venta, String> colVenCanal;
+	@FXML
+	private TableColumn<Venta, String> colVenCliente;
+	@FXML
+	private TableColumn<Venta, String> colVenMetodo;
+	@FXML
+	private TableColumn<Venta, String> colVenTotal;
+	@FXML
+	private TableColumn<Venta, String> colVenEstado;
+
 	public Label getLblInicioTurnoDetalle() {
 		return lblInicioTurnoDetalle;
 	}
@@ -1378,5 +1480,201 @@ public class CVista {
 
 	public TableColumn<MovimientoInventario, String> getColMovMotivo() {
 		return colMovMotivo;
+	}
+
+	public CheckBox getChkDomTicketImpreso() {
+		return chkDomTicketImpreso;
+	}
+
+	public TextField getTxtDomTelefono() {
+		return txtDomTelefono;
+	}
+
+	public Button getBtnDomBuscarCliente() {
+		return btnDomBuscarCliente;
+	}
+
+	public TextField getTxtDomNombre() {
+		return txtDomNombre;
+	}
+
+	public TextField getTxtDomDireccion() {
+		return txtDomDireccion;
+	}
+
+	public ComboBox<Repartidor> getCmbDomRepartidor() {
+		return cmbDomRepartidor;
+	}
+
+	public Label getLblDomClienteSugerencia() {
+		return lblDomClienteSugerencia;
+	}
+
+	public VBox getBoxDomicilioWorkspace() {
+		return boxDomicilioWorkspace;
+	}
+
+	public TextField getTxtLocNombreMesa() {
+		return txtLocNombreMesa;
+	}
+
+	public ComboBox<String> getCmbLocModalidad() {
+		return cmbLocModalidad;
+	}
+
+	public VBox getBoxLocalWorkspace() {
+		return boxLocalWorkspace;
+	}
+
+	public TabPane getTabPaneVentas() {
+		return tabPaneVentas;
+	}
+
+	public TextField getTxtPosBuscar() {
+		return txtPosBuscar;
+	}
+
+	public ComboBox<Categoria> getCmbPosCategoria() {
+		return cmbPosCategoria;
+	}
+
+	public Button getBtnPosLimpiarFiltro() {
+		return btnPosLimpiarFiltro;
+	}
+
+	public FlowPane getFlowPosCatalogo() {
+		return flowPosCatalogo;
+	}
+
+	public Button getBtnCarMas() {
+		return btnCarMas;
+	}
+
+	public Button getBtnCarMenos() {
+		return btnCarMenos;
+	}
+
+	public Button getBtnCarQuitar() {
+		return btnCarQuitar;
+	}
+
+	public Button getBtnCarVaciar() {
+		return btnCarVaciar;
+	}
+
+	public TableView<DetalleVenta> getTblPosCarrito() {
+		return tblPosCarrito;
+	}
+
+	public TableColumn<DetalleVenta, String> getColCarProducto() {
+		return colCarProducto;
+	}
+
+	public TableColumn<DetalleVenta, String> getColCarTamano() {
+		return colCarTamano;
+	}
+
+	public TableColumn<DetalleVenta, Number> getColCarCant() {
+		return colCarCant;
+	}
+
+	public TableColumn<DetalleVenta, String> getColCarSubtotal() {
+		return colCarSubtotal;
+	}
+
+	public TextField getTxtPosDescuento() {
+		return txtPosDescuento;
+	}
+
+	public CheckBox getChkPosAplicarIva() {
+		return chkPosAplicarIva;
+	}
+
+	public Label getLblPosSubtotal() {
+		return lblPosSubtotal;
+	}
+
+	public Label getLblPosIva() {
+		return lblPosIva;
+	}
+
+	public Label getLblPosTotal() {
+		return lblPosTotal;
+	}
+
+	public TextField getTxtPosPagoEfectivo() {
+		return txtPosPagoEfectivo;
+	}
+
+	public TextField getTxtPosPagoTarjeta() {
+		return txtPosPagoTarjeta;
+	}
+
+	public TextField getTxtPosPagoTransfer() {
+		return txtPosPagoTransfer;
+	}
+
+	public Label getLblPosCambio() {
+		return lblPosCambio;
+	}
+
+	public Button getBtnPosConfirmarVenta() {
+		return btnPosConfirmarVenta;
+	}
+
+	public DatePicker getDpVenFecha() {
+		return dpVenFecha;
+	}
+
+	public Button getBtnVenHoy() {
+		return btnVenHoy;
+	}
+
+	public TextField getTxtVenBuscar() {
+		return txtVenBuscar;
+	}
+
+	public Button getBtnVenFiltrar() {
+		return btnVenFiltrar;
+	}
+
+	public Button getBtnVenVerTicket() {
+		return btnVenVerTicket;
+	}
+
+	public Button getBtnVenCancelar() {
+		return btnVenCancelar;
+	}
+
+	public TableView<Venta> getTblVentasHistorial() {
+		return tblVentasHistorial;
+	}
+
+	public TableColumn<Venta, String> getColVenFolio() {
+		return colVenFolio;
+	}
+
+	public TableColumn<Venta, String> getColVenFecha() {
+		return colVenFecha;
+	}
+
+	public TableColumn<Venta, String> getColVenCanal() {
+		return colVenCanal;
+	}
+
+	public TableColumn<Venta, String> getColVenCliente() {
+		return colVenCliente;
+	}
+
+	public TableColumn<Venta, String> getColVenMetodo() {
+		return colVenMetodo;
+	}
+
+	public TableColumn<Venta, String> getColVenTotal() {
+		return colVenTotal;
+	}
+
+	public TableColumn<Venta, String> getColVenEstado() {
+		return colVenEstado;
 	}
 }
