@@ -1,10 +1,12 @@
 package application.Controlador;
 
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,12 +14,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import javax.swing.SwingUtilities;
+
 import application.Modelo.Categoria;
 import application.Modelo.Cliente;
 import application.Modelo.DetalleDevolucion;
 import application.Modelo.DetalleVenta;
 import application.Modelo.Devolucion;
 import application.Modelo.ExtraCatalogo;
+import application.Modelo.GeneradorReportes;
 import application.Modelo.MDatos;
 import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
@@ -25,6 +30,10 @@ import application.Modelo.PagoVenta;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
+import application.Modelo.ReporteBase;
+import application.Modelo.ReporteDevoluciones;
+import application.Modelo.ReporteInventario;
+import application.Modelo.ReporteVentas;
 import application.Modelo.ServicioIA;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
@@ -37,6 +46,7 @@ import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -64,6 +74,9 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
+import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.view.JasperViewer;
 
 public class CPrincipal {
 	private final CVista vista;
@@ -116,6 +129,13 @@ public class CPrincipal {
 	private DetalleDevolucion lineaDevSeleccionada;
 	private Devolucion devolucionSeleccionada;
 
+	private final GeneradorReportes generadorReportes = new GeneradorReportes();
+	private final ObservableList<ReporteBase> catalogoReportes = FXCollections.observableArrayList();
+	private JasperPrint jasperPrintActual;
+	private final List<Image> paginasReporteActual = new ArrayList<>();
+	private int indicePaginaReporte = 0;
+	private float zoomReporte = 1.15f;
+
 	public CPrincipal(CVista vista, MDatos datos) {
 		this.vista = vista;
 		this.datos = datos;
@@ -127,6 +147,7 @@ public class CPrincipal {
 		inicializarModuloTurnosYCortes();
 		inicializarModuloCotejo();
 		inicializarModuloDevoluciones();
+		inicializarModuloReportes();
 		inicializarModuloIA();
 		sincronizarEstadoTurno();
 		verificarOllamaAlIniciar();
@@ -187,6 +208,8 @@ public class CPrincipal {
 		} else if (indiceActivo == 7) {
 			sincronizarEstadoTurno();
 			cargarHistorialCortes();
+		} else if (indiceActivo == 8) {
+			cargarFiltrosReportes();
 		} else if (indiceActivo == 9) {
 			actualizarBadgeEstadoIA();
 		}
@@ -2589,6 +2612,346 @@ public class CPrincipal {
 		sb.append("TOTAL DEVUELTO: ").append(formatearMoneda(dev.getTotalDevuelto())).append("\n");
 		sb.append("========================================");
 		return sb.toString();
+	}
+
+	// ==================== MODULO REPORTES (JASPERREPORTS) ====================
+
+	private void inicializarModuloReportes() {
+		catalogoReportes.setAll(generadorReportes.crearCatalogoReportes());
+		vista.getCmbRepTipo().setItems(catalogoReportes);
+		if (!catalogoReportes.isEmpty()) {
+			vista.getCmbRepTipo().setValue(catalogoReportes.get(0));
+		}
+
+		LocalDate hoy = LocalDate.now();
+		vista.getDpRepInicio().setValue(hoy);
+		vista.getDpRepFin().setValue(hoy);
+		vista.getTxtRepAnio().setText(String.valueOf(hoy.getYear()));
+
+		vista.getCmbRepVenta().setConverter(new StringConverter<Venta>() {
+			@Override
+			public String toString(Venta v) {
+				if (v == null) {
+					return "";
+				}
+				return v.getFolio() + " — " + textoSeguro(v.getNombreClientePedido()) + " ("
+						+ formatearMoneda(v.getTotal()) + ")";
+			}
+
+			@Override
+			public Venta fromString(String s) {
+				return null;
+			}
+		});
+
+		vista.getCmbRepDevolucion().setConverter(new StringConverter<Devolucion>() {
+			@Override
+			public String toString(Devolucion d) {
+				if (d == null) {
+					return "";
+				}
+				return d.getFolioDevolucion() + " — " + textoSeguro(d.getFolioVenta()) + " ("
+						+ formatearMoneda(d.getTotalDevuelto()) + ")";
+			}
+
+			@Override
+			public Devolucion fromString(String s) {
+				return null;
+			}
+		});
+
+		vista.getCmbRepTipo().setOnAction(e -> actualizarControlesFiltroReporte());
+		vista.getCmbRepCategoria().setOnAction(e -> actualizarSubcategoriasReporte());
+		vista.getBtnRepVistaPrevia().setOnAction(e -> generarVistaPreviaReporte());
+		vista.getBtnRepExportarPdf().setOnAction(e -> exportarReportePdf());
+		vista.getBtnRepJasperViewer().setOnAction(e -> abrirJasperViewerExterno());
+		vista.getBtnRepPagAnt().setOnAction(e -> navegarPaginaReporte(-1));
+		vista.getBtnRepPagSig().setOnAction(e -> navegarPaginaReporte(1));
+		vista.getBtnRepZoomMenos().setOnAction(e -> ajustarZoomReporte(-0.20f));
+		vista.getBtnRepZoomMas().setOnAction(e -> ajustarZoomReporte(0.20f));
+
+		cargarFiltrosReportes();
+		actualizarControlesFiltroReporte();
+		actualizarBotonesPaginacionReporte();
+	}
+
+	private void cargarFiltrosReportes() {
+		Categoria catSel = vista.getCmbRepCategoria().getValue();
+		int idCatSel = catSel != null ? catSel.getId() : 0;
+		ObservableList<Categoria> cats = FXCollections.observableArrayList();
+		cats.add(new Categoria(0, "Todas las categorías", "", true));
+		cats.addAll(datos.listarCategorias(true));
+		vista.getCmbRepCategoria().setItems(cats);
+		Categoria catRestaurar = cats.get(0);
+		for (Categoria c : cats) {
+			if (c.getId() == idCatSel) {
+				catRestaurar = c;
+				break;
+			}
+		}
+		vista.getCmbRepCategoria().setValue(catRestaurar);
+		actualizarSubcategoriasReporte();
+
+		List<Venta> ventas = datos.listarVentas(null, null);
+		vista.getCmbRepVenta().setItems(FXCollections.observableArrayList(ventas));
+		if (!ventas.isEmpty() && vista.getCmbRepVenta().getValue() == null) {
+			vista.getCmbRepVenta().setValue(ventas.get(0));
+		}
+
+		List<Devolucion> devs = datos.listarDevoluciones(null, null);
+		vista.getCmbRepDevolucion().setItems(FXCollections.observableArrayList(devs));
+		if (!devs.isEmpty() && vista.getCmbRepDevolucion().getValue() == null) {
+			vista.getCmbRepDevolucion().setValue(devs.get(0));
+		}
+	}
+
+	private void actualizarSubcategoriasReporte() {
+		Categoria cat = vista.getCmbRepCategoria().getValue();
+		Integer idCat = (cat != null && cat.getId() > 0) ? cat.getId() : null;
+		ObservableList<Subcategoria> subs = FXCollections.observableArrayList();
+		subs.add(new Subcategoria(0, 0, "Todas las subcategorías", "", true));
+		subs.addAll(datos.listarSubcategorias(idCat, true));
+		vista.getCmbRepSubcategoria().setItems(subs);
+		vista.getCmbRepSubcategoria().setValue(subs.get(0));
+	}
+
+	private void actualizarControlesFiltroReporte() {
+		ReporteBase rep = vista.getCmbRepTipo().getValue();
+		if (rep == null) {
+			return;
+		}
+		vista.getLblRepFiltroInfo().setText(rep.getDescripcion());
+		vista.getChkRepSoloActivos().setDisable(!rep.usaSoloActivos());
+		vista.getCmbRepCategoria().setDisable(!rep.usaCategoria() && !rep.usaSubcategoria());
+		vista.getCmbRepSubcategoria().setDisable(!rep.usaSubcategoria());
+		vista.getTxtRepAnio().setDisable(!rep.usaAnio());
+		vista.getDpRepInicio().setDisable(!rep.usaFechas());
+		vista.getDpRepFin().setDisable(!rep.usaFechas());
+		vista.getCmbRepVenta().setDisable(!rep.usaVenta());
+		vista.getCmbRepDevolucion().setDisable(!rep.usaDevolucion());
+	}
+
+	private ReporteBase construirReporteConfigurado() {
+		ReporteBase rep = vista.getCmbRepTipo().getValue();
+		if (rep == null) {
+			return null;
+		}
+		LocalDate inicio = vista.getDpRepInicio().getValue() != null ? vista.getDpRepInicio().getValue()
+				: LocalDate.now();
+		LocalDate fin = vista.getDpRepFin().getValue() != null ? vista.getDpRepFin().getValue() : inicio;
+		if (fin.isBefore(inicio)) {
+			fin = inicio;
+		}
+		Timestamp tsInicio = Timestamp.valueOf(inicio.atStartOfDay());
+		Timestamp tsFin = Timestamp.valueOf(fin.atTime(23, 59, 59));
+
+		Categoria cat = vista.getCmbRepCategoria().getValue();
+		int idCat = cat != null ? cat.getId() : 0;
+		Subcategoria sub = vista.getCmbRepSubcategoria().getValue();
+		int idSub = sub != null ? sub.getId() : 0;
+
+		if (rep instanceof ReporteInventario ri) {
+			ri.setSoloActivos(vista.getChkRepSoloActivos().isSelected());
+			ri.setIdCategoria(idCat);
+			ri.setIdSubcategoria(idSub);
+		} else if (rep instanceof ReporteVentas rv) {
+			rv.setFechaInicio(tsInicio);
+			rv.setFechaFin(tsFin);
+			rv.setIdCategoria(idCat);
+			rv.setAnio(parseInt(vista.getTxtRepAnio().getText(), 0));
+		} else if (rep instanceof ReporteDevoluciones rd) {
+			rd.setFechaInicio(tsInicio);
+			rd.setFechaFin(tsFin);
+			Venta v = vista.getCmbRepVenta().getValue();
+			rd.setIdVenta(v != null ? v.getId() : 0);
+			Devolucion d = vista.getCmbRepDevolucion().getValue();
+			rd.setIdDevolucion(d != null ? d.getId() : 0);
+		}
+		return rep;
+	}
+
+	private void generarVistaPreviaReporte() {
+		ReporteBase rep = construirReporteConfigurado();
+		if (rep == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Selecciona un reporte", "Elige un reporte de la lista.");
+			return;
+		}
+		if (rep.usaVenta() && vista.getCmbRepVenta().getValue() == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Sin ventas registradas",
+					"No hay ventas disponibles para generar el ticket en JasperReports.");
+			return;
+		}
+		if (rep.usaDevolucion() && vista.getCmbRepDevolucion().getValue() == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Sin devoluciones registradas",
+					"No hay devoluciones disponibles para generar el comprobante en JasperReports.");
+			return;
+		}
+
+		setBotonesReporteDeshabilitados(true);
+		vista.getLblRepEstado().setText("Generando vista previa de " + rep.getTitulo() + "...");
+
+		Thread hilo = new Thread(() -> {
+			try {
+				JasperPrint jp = generadorReportes.generarJasperPrint(rep, datos);
+				List<BufferedImage> imgs = generadorReportes.renderizarPaginas(jp, zoomReporte);
+				List<Image> fxImgs = new ArrayList<>();
+				for (BufferedImage bi : imgs) {
+					fxImgs.add(SwingFXUtils.toFXImage(bi, null));
+				}
+				Platform.runLater(() -> {
+					jasperPrintActual = jp;
+					paginasReporteActual.clear();
+					paginasReporteActual.addAll(fxImgs);
+					indicePaginaReporte = 0;
+					mostrarPaginaReporteActual();
+					vista.getLblRepEstado().setText("Reporte listo: " + rep.getTitulo() + " ("
+							+ paginasReporteActual.size() + " página(s))");
+					setBotonesReporteDeshabilitados(false);
+				});
+			} catch (Exception ex) {
+				Platform.runLater(() -> {
+					setBotonesReporteDeshabilitados(false);
+					vista.getLblRepEstado().setText("Error al generar reporte");
+					mostrarAlerta(Alert.AlertType.ERROR, "Error JasperReports", ex.getMessage());
+				});
+			}
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void setBotonesReporteDeshabilitados(boolean off) {
+		vista.getBtnRepVistaPrevia().setDisable(off);
+		vista.getBtnRepExportarPdf().setDisable(off);
+		vista.getBtnRepJasperViewer().setDisable(off);
+	}
+
+	private void mostrarPaginaReporteActual() {
+		if (paginasReporteActual.isEmpty()) {
+			vista.getImgRepPreview().setImage(null);
+			vista.getLblRepPagina().setText("Pág. 0 / 0");
+		} else {
+			if (indicePaginaReporte < 0) {
+				indicePaginaReporte = 0;
+			}
+			if (indicePaginaReporte >= paginasReporteActual.size()) {
+				indicePaginaReporte = paginasReporteActual.size() - 1;
+			}
+			vista.getImgRepPreview().setImage(paginasReporteActual.get(indicePaginaReporte));
+			vista.getLblRepPagina()
+					.setText("Pág. " + (indicePaginaReporte + 1) + " / " + paginasReporteActual.size());
+			vista.getScrollRepPreview().setVvalue(0.0);
+		}
+		vista.getLblRepZoom().setText(Math.round(zoomReporte * 100) + "%");
+		actualizarBotonesPaginacionReporte();
+	}
+
+	private void actualizarBotonesPaginacionReporte() {
+		int total = paginasReporteActual.size();
+		vista.getBtnRepPagAnt().setDisable(total <= 1 || indicePaginaReporte <= 0);
+		vista.getBtnRepPagSig().setDisable(total <= 1 || indicePaginaReporte >= total - 1);
+	}
+
+	private void navegarPaginaReporte(int delta) {
+		if (paginasReporteActual.isEmpty()) {
+			return;
+		}
+		indicePaginaReporte += delta;
+		mostrarPaginaReporteActual();
+	}
+
+	private void ajustarZoomReporte(float delta) {
+		float nuevo = Math.max(0.6f, Math.min(2.0f, zoomReporte + delta));
+		if (Math.abs(nuevo - zoomReporte) < 0.01f) {
+			return;
+		}
+		zoomReporte = nuevo;
+		vista.getLblRepZoom().setText(Math.round(zoomReporte * 100) + "%");
+		if (jasperPrintActual != null) {
+			try {
+				List<BufferedImage> imgs = generadorReportes.renderizarPaginas(jasperPrintActual, zoomReporte);
+				paginasReporteActual.clear();
+				for (BufferedImage bi : imgs) {
+					paginasReporteActual.add(SwingFXUtils.toFXImage(bi, null));
+				}
+				mostrarPaginaReporteActual();
+			} catch (Exception ex) {
+				mostrarAlerta(Alert.AlertType.ERROR, "Error de zoom", ex.getMessage());
+			}
+		}
+	}
+
+	private void exportarReportePdf() {
+		ReporteBase rep = construirReporteConfigurado();
+		if (rep == null) {
+			return;
+		}
+		FileChooser chooser = new FileChooser();
+		chooser.setTitle("Exportar reporte a PDF");
+		String nombreSugerido = rep.getCodigo() + "_"
+				+ rep.getTitulo().toLowerCase().replaceAll("[^a-z0-9]+", "_") + ".pdf";
+		chooser.setInitialFileName(nombreSugerido);
+		chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Documento PDF (*.pdf)", "*.pdf"));
+		Window owner = vista.getPaneReportes().getScene() != null ? vista.getPaneReportes().getScene().getWindow()
+				: null;
+		File destino = chooser.showSaveDialog(owner);
+		if (destino == null) {
+			return;
+		}
+
+		setBotonesReporteDeshabilitados(true);
+		vista.getLblRepEstado().setText("Exportando PDF de " + rep.getTitulo() + "...");
+
+		Thread hilo = new Thread(() -> {
+			try {
+				JasperPrint jp = generadorReportes.generarJasperPrint(rep, datos);
+				generadorReportes.exportarPdf(jp, destino);
+				Platform.runLater(() -> {
+					jasperPrintActual = jp;
+					setBotonesReporteDeshabilitados(false);
+					vista.getLblRepEstado().setText("PDF guardado: " + destino.getName());
+					mostrarAlerta(Alert.AlertType.INFORMATION, "PDF exportado",
+							"Reporte exportado correctamente en:\n" + destino.getAbsolutePath());
+				});
+			} catch (Exception ex) {
+				Platform.runLater(() -> {
+					setBotonesReporteDeshabilitados(false);
+					vista.getLblRepEstado().setText("Error al exportar PDF");
+					mostrarAlerta(Alert.AlertType.ERROR, "Error al exportar PDF", ex.getMessage());
+				});
+			}
+		});
+		hilo.setDaemon(true);
+		hilo.start();
+	}
+
+	private void abrirJasperViewerExterno() {
+		ReporteBase rep = construirReporteConfigurado();
+		if (rep == null) {
+			return;
+		}
+		setBotonesReporteDeshabilitados(true);
+		vista.getLblRepEstado().setText("Abriendo JasperViewer...");
+
+		Thread hilo = new Thread(() -> {
+			try {
+				JasperPrint jp = generadorReportes.generarJasperPrint(rep, datos);
+				Platform.runLater(() -> {
+					jasperPrintActual = jp;
+					setBotonesReporteDeshabilitados(false);
+					vista.getLblRepEstado().setText("JasperViewer abierto para: " + rep.getTitulo());
+					SwingUtilities.invokeLater(() -> JasperViewer.viewReport(jp, false));
+				});
+			} catch (Exception ex) {
+				Platform.runLater(() -> {
+					setBotonesReporteDeshabilitados(false);
+					vista.getLblRepEstado().setText("Error al abrir JasperViewer");
+					mostrarAlerta(Alert.AlertType.ERROR, "Error JasperViewer", ex.getMessage());
+				});
+			}
+		});
+		hilo.setDaemon(true);
+		hilo.start();
 	}
 
 	// ==================== ASISTENTE IA Y DETECCION OLLAMA ====================

@@ -1,6 +1,7 @@
 package application.Modelo;
 
 import java.io.File;
+import java.sql.Connection;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -31,6 +32,10 @@ public class MDatos implements GestionDatos<Producto> {
 
 	public BaseDatos getBaseDatos() {
 		return baseDatos;
+	}
+
+	public Connection getConexion() {
+		return conexionAccess != null ? conexionAccess.getConexion() : null;
 	}
 
 	public void cerrar() {

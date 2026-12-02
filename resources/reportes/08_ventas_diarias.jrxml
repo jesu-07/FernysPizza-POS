@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="08_ventas_diarias" pageWidth="595" pageHeight="842" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail">
+    <parameter name="TITULO_REPORTE" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Ventas Diarias"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="NOMBRE_NEGOCIO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Ferny's Pizza"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="RUTA_LOGO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["imagenes/logo_fernys.jpg"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="FECHA_INICIO" class="java.sql.Timestamp">
+        <defaultValueExpression><![CDATA[new java.sql.Timestamp(0L)]]></defaultValueExpression>
+    </parameter>
+    <parameter name="FECHA_FIN" class="java.sql.Timestamp">
+        <defaultValueExpression><![CDATA[new java.sql.Timestamp(System.currentTimeMillis() + 86400000L)]]></defaultValueExpression>
+    </parameter>
+    <queryString>
+        <![CDATA[SELECT v.folio, v.fecha_venta, v.canal_venta, v.nombre_cliente_pedido,
+       v.metodo_pago, v.subtotal, v.descuento, v.impuesto, v.total
+FROM ventas v
+WHERE (v.estado IS NULL OR v.estado <> 'Cancelada')
+  AND v.fecha_venta >= $P{FECHA_INICIO}
+  AND v.fecha_venta <= $P{FECHA_FIN}
+ORDER BY v.fecha_venta DESC]]>
+    </queryString>
+    <field name="folio" class="java.lang.String"/>
+    <field name="fecha_venta" class="java.sql.Timestamp"/>
+    <field name="canal_venta" class="java.lang.String"/>
+    <field name="nombre_cliente_pedido" class="java.lang.String"/>
+    <field name="metodo_pago" class="java.lang.String"/>
+    <field name="subtotal" class="java.lang.Double"/>
+    <field name="descuento" class="java.lang.Double"/>
+    <field name="impuesto" class="java.lang.Double"/>
+    <field name="total" class="java.lang.Double"/>
+    <variable name="SUM_SUBTOTAL" class="java.lang.Double" calculation="Sum"><variableExpression><![CDATA[$F{subtotal}]]></variableExpression></variable>
+    <variable name="SUM_DESCUENTO" class="java.lang.Double" calculation="Sum"><variableExpression><![CDATA[$F{descuento}]]></variableExpression></variable>
+    <variable name="SUM_IMPUESTO" class="java.lang.Double" calculation="Sum"><variableExpression><![CDATA[$F{impuesto}]]></variableExpression></variable>
+    <variable name="SUM_TOTAL" class="java.lang.Double" calculation="Sum"><variableExpression><![CDATA[$F{total}]]></variableExpression></variable>
+    <title>
+        <band height="78">
+            <rectangle><reportElement x="0" y="0" width="555" height="70" backcolor="#231F20" mode="Opaque"/><graphicElement><pen lineWidth="0"/></graphicElement></rectangle>
+            <image scaleImage="RetainShape" onErrorType="Blank"><reportElement x="10" y="6" width="58" height="58"/><imageExpression><![CDATA[$P{RUTA_LOGO}]]></imageExpression></image>
+            <textField><reportElement x="78" y="10" width="320" height="24" forecolor="#FFF8F0"/><textElement verticalAlignment="Middle"><font size="16" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO}]]></textFieldExpression></textField>
+            <textField><reportElement x="78" y="36" width="320" height="22" forecolor="#F4C7A1"/><textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{TITULO_REPORTE}]]></textFieldExpression></textField>
+            <textField pattern="dd/MM/yyyy HH:mm:ss"><reportElement x="405" y="24" width="140" height="20" forecolor="#D6CFC7"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="72" width="555" height="1" forecolor="#C84B31"/><graphicElement><pen lineWidth="2.5"/></graphicElement></line>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="24">
+            <rectangle><reportElement x="0" y="0" width="555" height="22" backcolor="#C84B31" mode="Opaque"/><graphicElement><pen lineWidth="0"/></graphicElement></rectangle>
+            <staticText><reportElement x="4" y="2" width="62" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Folio]]></text></staticText>
+            <staticText><reportElement x="68" y="2" width="70" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Hora / Fecha]]></text></staticText>
+            <staticText><reportElement x="140" y="2" width="52" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Canal]]></text></staticText>
+            <staticText><reportElement x="194" y="2" width="100" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Cliente]]></text></staticText>
+            <staticText><reportElement x="296" y="2" width="68" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Pago]]></text></staticText>
+            <staticText><reportElement x="366" y="2" width="48" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Subtotal]]></text></staticText>
+            <staticText><reportElement x="416" y="2" width="42" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Desc.]]></text></staticText>
+            <staticText><reportElement x="460" y="2" width="40" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[IVA]]></text></staticText>
+            <staticText><reportElement x="502" y="2" width="50" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Total]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField isBlankWhenNull="true"><reportElement x="4" y="2" width="62" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{folio}]]></textFieldExpression></textField>
+            <textField pattern="dd/MM HH:mm" isBlankWhenNull="true"><reportElement x="68" y="2" width="70" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{fecha_venta}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="140" y="2" width="52" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{canal_venta} == null ? "Local" : $F{canal_venta}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="194" y="2" width="100" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{nombre_cliente_pedido} == null || $F{nombre_cliente_pedido}.isEmpty() ? "Público General" : $F{nombre_cliente_pedido}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="296" y="2" width="68" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{metodo_pago}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="366" y="2" width="48" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{subtotal}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="416" y="2" width="42" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{descuento}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="460" y="2" width="40" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{impuesto}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="502" y="2" width="50" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{total}]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="19" width="555" height="1" forecolor="#E4DDD3"/></line>
+        </band>
+    </detail>
+    <pageFooter>
+        <band height="22">
+            <textField><reportElement x="0" y="4" width="350" height="14" forecolor="#7B7069"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO} + " — Ventas Diarias"]]></textFieldExpression></textField>
+            <textField><reportElement x="435" y="4" width="120" height="14" forecolor="#7B7069"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+        </band>
+    </pageFooter>
+    <summary>
+        <band height="32">
+            <rectangle><reportElement x="0" y="4" width="555" height="24" backcolor="#FAF7F2" mode="Opaque"/><graphicElement><pen lineWidth="1.0" lineColor="#E4DDD3"/></graphicElement></rectangle>
+            <textField><reportElement x="10" y="7" width="240" height="18"/><textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA["Pedidos del día: " + $V{REPORT_COUNT}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="366" y="7" width="48" height="18"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{SUM_SUBTOTAL} == null ? 0.0 : $V{SUM_SUBTOTAL}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="416" y="7" width="42" height="18"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{SUM_DESCUENTO} == null ? 0.0 : $V{SUM_DESCUENTO}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="460" y="7" width="40" height="18"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{SUM_IMPUESTO} == null ? 0.0 : $V{SUM_IMPUESTO}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="502" y="7" width="50" height="18" forecolor="#C84B31"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{SUM_TOTAL} == null ? 0.0 : $V{SUM_TOTAL}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
