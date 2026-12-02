@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="07_estadisticas_generales" pageWidth="595" pageHeight="842" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail">
+    <parameter name="TITULO_REPORTE" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Estadísticas Generales del Negocio"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="NOMBRE_NEGOCIO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Ferny's Pizza"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="RUTA_LOGO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["imagenes/logo_fernys.jpg"]]></defaultValueExpression>
+    </parameter>
+    <queryString>
+        <![CDATA[SELECT
+  (SELECT COUNT(*) FROM categorias WHERE activo = true) AS total_categorias,
+  (SELECT COUNT(*) FROM subcategorias WHERE activo = true) AS total_subcategorias,
+  (SELECT COUNT(*) FROM productos WHERE activo = true) AS total_productos,
+  (SELECT COALESCE(SUM(stock_actual), 0) FROM productos WHERE activo = true) AS total_unidades,
+  (SELECT COALESCE(SUM(stock_actual * precio_venta), 0) FROM productos WHERE activo = true) AS valor_inventario,
+  (SELECT COUNT(*) FROM productos WHERE activo = true AND stock_actual <= stock_minimo) AS productos_bajo_stock,
+  (SELECT COUNT(*) FROM ventas WHERE estado IS NULL OR estado <> 'Cancelada') AS total_ventas,
+  (SELECT COALESCE(SUM(total), 0) FROM ventas WHERE estado IS NULL OR estado <> 'Cancelada') AS ingresos_totales,
+  (SELECT COALESCE(AVG(total), 0) FROM ventas WHERE estado IS NULL OR estado <> 'Cancelada') AS ticket_promedio,
+  (SELECT COUNT(*) FROM devoluciones) AS total_devoluciones,
+  (SELECT COALESCE(SUM(total_devuelto), 0) FROM devoluciones) AS monto_devuelto,
+  (SELECT COUNT(*) FROM turnos_cortes) AS total_turnos
+FROM (SELECT COUNT(*) AS dummy FROM categorias) t]]>
+    </queryString>
+    <field name="total_categorias" class="java.lang.Integer"/>
+    <field name="total_subcategorias" class="java.lang.Integer"/>
+    <field name="total_productos" class="java.lang.Integer"/>
+    <field name="total_unidades" class="java.lang.Integer"/>
+    <field name="valor_inventario" class="java.lang.Double"/>
+    <field name="productos_bajo_stock" class="java.lang.Integer"/>
+    <field name="total_ventas" class="java.lang.Integer"/>
+    <field name="ingresos_totales" class="java.lang.Double"/>
+    <field name="ticket_promedio" class="java.lang.Double"/>
+    <field name="total_devoluciones" class="java.lang.Integer"/>
+    <field name="monto_devuelto" class="java.lang.Double"/>
+    <field name="total_turnos" class="java.lang.Integer"/>
+    <title>
+        <band height="78">
+            <rectangle><reportElement x="0" y="0" width="555" height="70" backcolor="#231F20" mode="Opaque"/><graphicElement><pen lineWidth="0"/></graphicElement></rectangle>
+            <image scaleImage="RetainShape" onErrorType="Blank"><reportElement x="10" y="6" width="58" height="58"/><imageExpression><![CDATA[$P{RUTA_LOGO}]]></imageExpression></image>
+            <textField><reportElement x="78" y="10" width="320" height="24" forecolor="#FFF8F0"/><textElement verticalAlignment="Middle"><font size="16" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO}]]></textFieldExpression></textField>
+            <textField><reportElement x="78" y="36" width="320" height="22" forecolor="#F4C7A1"/><textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement><textFieldExpression><![CDATA[$P{TITULO_REPORTE}]]></textFieldExpression></textField>
+            <textField pattern="dd/MM/yyyy HH:mm:ss"><reportElement x="405" y="24" width="140" height="20" forecolor="#D6CFC7"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement><textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="72" width="555" height="1" forecolor="#C84B31"/><graphicElement><pen lineWidth="2.5"/></graphicElement></line>
+        </band>
+    </title>
+    <detail>
+        <band height="280">
+            <staticText><reportElement x="0" y="8" width="555" height="20" forecolor="#C84B31"/><textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement><text><![CDATA[1. Catálogo e Inventario]]></text></staticText>
+            <rectangle><reportElement x="0" y="32" width="555" height="92" backcolor="#FAF7F2" mode="Opaque"/><graphicElement><pen lineWidth="1.0" lineColor="#E4DDD3"/></graphicElement></rectangle>
+            <staticText><reportElement x="14" y="40" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Categorías activas:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="200" y="40" width="70" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_categorias}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="40" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Subcategorías activas:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="465" y="40" width="75" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_subcategorias}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="14" y="66" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Productos activos en menú:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="200" y="66" width="70" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_productos}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="66" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Unidades en stock:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="465" y="66" width="75" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_unidades}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="14" y="92" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Valor estimado inventario:]]></text></staticText>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="200" y="92" width="90" height="18" forecolor="#1F5138"/><textElement><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{valor_inventario}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="92" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Productos con bajo stock:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="465" y="92" width="75" height="18" forecolor="#8C2D2D"/><textElement><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{productos_bajo_stock}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="0" y="140" width="555" height="20" forecolor="#C84B31"/><textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement><text><![CDATA[2. Ventas, Devoluciones y Turnos]]></text></staticText>
+            <rectangle><reportElement x="0" y="164" width="555" height="92" backcolor="#FAF7F2" mode="Opaque"/><graphicElement><pen lineWidth="1.0" lineColor="#E4DDD3"/></graphicElement></rectangle>
+            <staticText><reportElement x="14" y="172" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Ventas realizadas:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="200" y="172" width="70" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_ventas}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="172" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Ingresos totales:]]></text></staticText>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="465" y="172" width="80" height="18" forecolor="#C84B31"/><textElement><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{ingresos_totales}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="14" y="198" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Ticket promedio:]]></text></staticText>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="200" y="198" width="90" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{ticket_promedio}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="198" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Turnos registrados:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="465" y="198" width="75" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_turnos}]]></textFieldExpression></textField>
+
+            <staticText><reportElement x="14" y="224" width="180" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Total de devoluciones:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="200" y="224" width="70" height="18"/><textElement><font size="10"/></textElement><textFieldExpression><![CDATA[$F{total_devoluciones}]]></textFieldExpression></textField>
+            <staticText><reportElement x="290" y="224" width="170" height="18"/><textElement><font size="10" isBold="true"/></textElement><text><![CDATA[Monto total devuelto:]]></text></staticText>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="465" y="224" width="80" height="18" forecolor="#8C2D2D"/><textElement><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{monto_devuelto}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <pageFooter>
+        <band height="22">
+            <textField><reportElement x="0" y="4" width="350" height="14" forecolor="#7B7069"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO} + " — Resumen Ejecutivo"]]></textFieldExpression></textField>
+            <textField><reportElement x="435" y="4" width="120" height="14" forecolor="#7B7069"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression></textField>
+        </band>
+    </pageFooter>
+</jasperReport>

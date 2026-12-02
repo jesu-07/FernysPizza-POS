@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="01_inventario_general" pageWidth="595" pageHeight="842" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail">
+    <parameter name="TITULO_REPORTE" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Inventario General"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="NOMBRE_NEGOCIO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["Ferny's Pizza"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="RUTA_LOGO" class="java.lang.String" isForPrompting="false">
+        <defaultValueExpression><![CDATA["imagenes/logo_fernys.jpg"]]></defaultValueExpression>
+    </parameter>
+    <parameter name="SOLO_ACTIVOS" class="java.lang.Boolean">
+        <defaultValueExpression><![CDATA[Boolean.TRUE]]></defaultValueExpression>
+    </parameter>
+    <queryString>
+        <![CDATA[SELECT p.sku, p.nombre, c.nombre AS categoria, s.nombre AS subcategoria,
+       p.unidad_medida, p.stock_actual, p.stock_minimo, p.precio_venta,
+       (p.stock_actual * p.precio_venta) AS valor_stock, p.activo
+FROM (productos p
+INNER JOIN subcategorias s ON p.id_subcategoria = s.id_subcategoria)
+INNER JOIN categorias c ON s.id_categoria = c.id_categoria
+WHERE ($P{SOLO_ACTIVOS} = false OR p.activo = true)
+ORDER BY c.nombre, s.nombre, p.nombre]]>
+    </queryString>
+    <field name="sku" class="java.lang.String"/>
+    <field name="nombre" class="java.lang.String"/>
+    <field name="categoria" class="java.lang.String"/>
+    <field name="subcategoria" class="java.lang.String"/>
+    <field name="unidad_medida" class="java.lang.String"/>
+    <field name="stock_actual" class="java.lang.Integer"/>
+    <field name="stock_minimo" class="java.lang.Integer"/>
+    <field name="precio_venta" class="java.lang.Double"/>
+    <field name="valor_stock" class="java.lang.Double"/>
+    <field name="activo" class="java.lang.Boolean"/>
+    <variable name="TOTAL_UNIDADES" class="java.lang.Integer" calculation="Sum">
+        <variableExpression><![CDATA[$F{stock_actual}]]></variableExpression>
+    </variable>
+    <variable name="TOTAL_VALOR" class="java.lang.Double" calculation="Sum">
+        <variableExpression><![CDATA[$F{valor_stock}]]></variableExpression>
+    </variable>
+    <title>
+        <band height="78">
+            <rectangle>
+                <reportElement x="0" y="0" width="555" height="70" backcolor="#231F20" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <image scaleImage="RetainShape" onErrorType="Blank">
+                <reportElement x="10" y="6" width="58" height="58"/>
+                <imageExpression><![CDATA[$P{RUTA_LOGO}]]></imageExpression>
+            </image>
+            <textField>
+                <reportElement x="78" y="10" width="320" height="24" forecolor="#FFF8F0"/>
+                <textElement verticalAlignment="Middle"><font size="16" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO}]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="78" y="36" width="320" height="22" forecolor="#F4C7A1"/>
+                <textElement verticalAlignment="Middle"><font size="12" isBold="true"/></textElement>
+                <textFieldExpression><![CDATA[$P{TITULO_REPORTE}]]></textFieldExpression>
+            </textField>
+            <textField pattern="dd/MM/yyyy HH:mm:ss">
+                <reportElement x="405" y="24" width="140" height="20" forecolor="#D6CFC7"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="9"/></textElement>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+            <line>
+                <reportElement x="0" y="72" width="555" height="1" forecolor="#C84B31"/>
+                <graphicElement><pen lineWidth="2.5"/></graphicElement>
+            </line>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="24">
+            <rectangle>
+                <reportElement x="0" y="0" width="555" height="22" backcolor="#C84B31" mode="Opaque"/>
+                <graphicElement><pen lineWidth="0"/></graphicElement>
+            </rectangle>
+            <staticText><reportElement x="4" y="2" width="52" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[SKU]]></text></staticText>
+            <staticText><reportElement x="58" y="2" width="135" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Producto]]></text></staticText>
+            <staticText><reportElement x="195" y="2" width="95" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Categoría]]></text></staticText>
+            <staticText><reportElement x="292" y="2" width="95" height="18" forecolor="#FFFFFF"/><textElement verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Subcategoría]]></text></staticText>
+            <staticText><reportElement x="389" y="2" width="42" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Stock]]></text></staticText>
+            <staticText><reportElement x="433" y="2" width="38" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Mín.]]></text></staticText>
+            <staticText><reportElement x="473" y="2" width="40" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Precio]]></text></staticText>
+            <staticText><reportElement x="515" y="2" width="38" height="18" forecolor="#FFFFFF"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8" isBold="true"/></textElement><text><![CDATA[Valor]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField isBlankWhenNull="true"><reportElement x="4" y="2" width="52" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{sku}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="58" y="2" width="135" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{nombre}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="195" y="2" width="95" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{categoria}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="292" y="2" width="95" height="16"/><textElement verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{subcategoria}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="389" y="2" width="42" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{stock_actual}]]></textFieldExpression></textField>
+            <textField isBlankWhenNull="true"><reportElement x="433" y="2" width="38" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{stock_minimo}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="473" y="2" width="40" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{precio_venta}]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="515" y="2" width="38" height="16"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement><textFieldExpression><![CDATA[$F{valor_stock}]]></textFieldExpression></textField>
+            <line><reportElement x="0" y="19" width="555" height="1" forecolor="#E4DDD3"/></line>
+        </band>
+    </detail>
+    <pageFooter>
+        <band height="22">
+            <textField>
+                <reportElement x="0" y="4" width="350" height="14" forecolor="#7B7069"/>
+                <textElement verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA[$P{NOMBRE_NEGOCIO} + " — Reporte generado automáticamente"]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="435" y="4" width="120" height="14" forecolor="#7B7069"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"><font size="8"/></textElement>
+                <textFieldExpression><![CDATA["Página " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+    <summary>
+        <band height="30">
+            <rectangle>
+                <reportElement x="0" y="4" width="555" height="24" backcolor="#FAF7F2" mode="Opaque"/>
+                <graphicElement><pen lineWidth="1.0" lineColor="#E4DDD3"/></graphicElement>
+            </rectangle>
+            <staticText><reportElement x="10" y="7" width="180" height="18"/><textElement verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><text><![CDATA[Totales del Inventario:]]></text></staticText>
+            <textField isBlankWhenNull="true"><reportElement x="280" y="7" width="120" height="18"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="9" isBold="true"/></textElement><textFieldExpression><![CDATA["Unidades: " + ($V{TOTAL_UNIDADES} == null ? 0 : $V{TOTAL_UNIDADES})]]></textFieldExpression></textField>
+            <textField pattern="$#,##0.00" isBlankWhenNull="true"><reportElement x="415" y="7" width="130" height="18" forecolor="#C84B31"/><textElement textAlignment="Right" verticalAlignment="Middle"><font size="10" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{TOTAL_VALOR} == null ? 0.0 : $V{TOTAL_VALOR}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
