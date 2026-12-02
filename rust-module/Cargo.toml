@@ -1,0 +1,13 @@
+[package]
+name = "fernys_inventario"
+version = "1.0.0"
+edition = "2021"
+description = "Módulo funcional de gestión de inventario para Ferny's Pizza POS convertido de Java a Rust"
+
+[lib]
+name = "fernys_inventario"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fernys_inventario_cli"
+path = "src/main.rs"
