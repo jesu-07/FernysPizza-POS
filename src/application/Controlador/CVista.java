@@ -2,6 +2,7 @@ package application.Controlador;
 
 import application.Modelo.Categoria;
 import application.Modelo.ExtraCatalogo;
+import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
@@ -866,6 +867,87 @@ public class CVista {
 	@FXML
 	private TextArea txtAreaCorteDetalle;
 
+	@FXML
+	private Label lblInvAlertaStockBajo;
+	@FXML
+	private Label lblInvTotalProductos;
+	@FXML
+	private Label lblInvTotalStockBajo;
+	@FXML
+	private Label lblInvTotalUnidades;
+	@FXML
+	private TabPane tabPaneInventario;
+	@FXML
+	private TextField txtInvBuscar;
+	@FXML
+	private ComboBox<Categoria> cmbInvCategoria;
+	@FXML
+	private CheckBox chkInvSoloStockBajo;
+	@FXML
+	private Button btnInvRefrescar;
+	@FXML
+	private TableView<Producto> tblInvExistencias;
+	@FXML
+	private TableColumn<Producto, String> colInvSku;
+	@FXML
+	private TableColumn<Producto, String> colInvNombre;
+	@FXML
+	private TableColumn<Producto, String> colInvSubcategoria;
+	@FXML
+	private TableColumn<Producto, Number> colInvStockActual;
+	@FXML
+	private TableColumn<Producto, Number> colInvStockMinimo;
+	@FXML
+	private TableColumn<Producto, String> colInvUnidad;
+	@FXML
+	private TableColumn<Producto, String> colInvEstado;
+	@FXML
+	private Label lblInvProdSeleccionado;
+	@FXML
+	private Label lblInvStockInfo;
+	@FXML
+	private ComboBox<String> cmbInvTipoMovimiento;
+	@FXML
+	private Label lblInvTipoAyuda;
+	@FXML
+	private TextField txtInvCantidad;
+	@FXML
+	private TextField txtInvMotivo;
+	@FXML
+	private Button btnInvAplicarMovimiento;
+	@FXML
+	private TextField txtInvNuevoStockMinimo;
+	@FXML
+	private Button btnInvActualizarMinimo;
+	@FXML
+	private DatePicker dpInvFechaMov;
+	@FXML
+	private ComboBox<String> cmbInvFiltroTipo;
+	@FXML
+	private TextField txtInvFiltroProdMov;
+	@FXML
+	private Button btnInvFiltrarMov;
+	@FXML
+	private Button btnInvTodosMov;
+	@FXML
+	private TableView<MovimientoInventario> tblInvMovimientos;
+	@FXML
+	private TableColumn<MovimientoInventario, Number> colMovId;
+	@FXML
+	private TableColumn<MovimientoInventario, String> colMovFecha;
+	@FXML
+	private TableColumn<MovimientoInventario, String> colMovProducto;
+	@FXML
+	private TableColumn<MovimientoInventario, String> colMovTipo;
+	@FXML
+	private TableColumn<MovimientoInventario, Number> colMovCantidad;
+	@FXML
+	private TableColumn<MovimientoInventario, Number> colMovStockAnt;
+	@FXML
+	private TableColumn<MovimientoInventario, Number> colMovStockNuevo;
+	@FXML
+	private TableColumn<MovimientoInventario, String> colMovMotivo;
+
 	public Label getLblInicioTurnoDetalle() {
 		return lblInicioTurnoDetalle;
 	}
@@ -1136,5 +1218,165 @@ public class CVista {
 
 	public TextArea getTxtAreaCorteDetalle() {
 		return txtAreaCorteDetalle;
+	}
+
+	public Label getLblInvAlertaStockBajo() {
+		return lblInvAlertaStockBajo;
+	}
+
+	public Label getLblInvTotalProductos() {
+		return lblInvTotalProductos;
+	}
+
+	public Label getLblInvTotalStockBajo() {
+		return lblInvTotalStockBajo;
+	}
+
+	public Label getLblInvTotalUnidades() {
+		return lblInvTotalUnidades;
+	}
+
+	public TabPane getTabPaneInventario() {
+		return tabPaneInventario;
+	}
+
+	public TextField getTxtInvBuscar() {
+		return txtInvBuscar;
+	}
+
+	public ComboBox<Categoria> getCmbInvCategoria() {
+		return cmbInvCategoria;
+	}
+
+	public CheckBox getChkInvSoloStockBajo() {
+		return chkInvSoloStockBajo;
+	}
+
+	public Button getBtnInvRefrescar() {
+		return btnInvRefrescar;
+	}
+
+	public TableView<Producto> getTblInvExistencias() {
+		return tblInvExistencias;
+	}
+
+	public TableColumn<Producto, String> getColInvSku() {
+		return colInvSku;
+	}
+
+	public TableColumn<Producto, String> getColInvNombre() {
+		return colInvNombre;
+	}
+
+	public TableColumn<Producto, String> getColInvSubcategoria() {
+		return colInvSubcategoria;
+	}
+
+	public TableColumn<Producto, Number> getColInvStockActual() {
+		return colInvStockActual;
+	}
+
+	public TableColumn<Producto, Number> getColInvStockMinimo() {
+		return colInvStockMinimo;
+	}
+
+	public TableColumn<Producto, String> getColInvUnidad() {
+		return colInvUnidad;
+	}
+
+	public TableColumn<Producto, String> getColInvEstado() {
+		return colInvEstado;
+	}
+
+	public Label getLblInvProdSeleccionado() {
+		return lblInvProdSeleccionado;
+	}
+
+	public Label getLblInvStockInfo() {
+		return lblInvStockInfo;
+	}
+
+	public ComboBox<String> getCmbInvTipoMovimiento() {
+		return cmbInvTipoMovimiento;
+	}
+
+	public Label getLblInvTipoAyuda() {
+		return lblInvTipoAyuda;
+	}
+
+	public TextField getTxtInvCantidad() {
+		return txtInvCantidad;
+	}
+
+	public TextField getTxtInvMotivo() {
+		return txtInvMotivo;
+	}
+
+	public Button getBtnInvAplicarMovimiento() {
+		return btnInvAplicarMovimiento;
+	}
+
+	public TextField getTxtInvNuevoStockMinimo() {
+		return txtInvNuevoStockMinimo;
+	}
+
+	public Button getBtnInvActualizarMinimo() {
+		return btnInvActualizarMinimo;
+	}
+
+	public DatePicker getDpInvFechaMov() {
+		return dpInvFechaMov;
+	}
+
+	public ComboBox<String> getCmbInvFiltroTipo() {
+		return cmbInvFiltroTipo;
+	}
+
+	public TextField getTxtInvFiltroProdMov() {
+		return txtInvFiltroProdMov;
+	}
+
+	public Button getBtnInvFiltrarMov() {
+		return btnInvFiltrarMov;
+	}
+
+	public Button getBtnInvTodosMov() {
+		return btnInvTodosMov;
+	}
+
+	public TableView<MovimientoInventario> getTblInvMovimientos() {
+		return tblInvMovimientos;
+	}
+
+	public TableColumn<MovimientoInventario, Number> getColMovId() {
+		return colMovId;
+	}
+
+	public TableColumn<MovimientoInventario, String> getColMovFecha() {
+		return colMovFecha;
+	}
+
+	public TableColumn<MovimientoInventario, String> getColMovProducto() {
+		return colMovProducto;
+	}
+
+	public TableColumn<MovimientoInventario, String> getColMovTipo() {
+		return colMovTipo;
+	}
+
+	public TableColumn<MovimientoInventario, Number> getColMovCantidad() {
+		return colMovCantidad;
+	}
+
+	public TableColumn<MovimientoInventario, Number> getColMovStockAnt() {
+		return colMovStockAnt;
+	}
+
+	public TableColumn<MovimientoInventario, Number> getColMovStockNuevo() {
+		return colMovStockNuevo;
+	}
+
+	public TableColumn<MovimientoInventario, String> getColMovMotivo() {
+		return colMovMotivo;
 	}
 }

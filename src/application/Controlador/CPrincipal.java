@@ -13,6 +13,7 @@ import java.util.Map;
 import application.Modelo.Categoria;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MDatos;
+import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
@@ -25,6 +26,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.TableRow;
 import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
@@ -60,12 +62,17 @@ public class CPrincipal {
 	private TurnoCorte turnoAbierto;
 	private TurnoCorte corteSeleccionado;
 
+	private final ObservableList<Producto> listaInventarioExistencias = FXCollections.observableArrayList();
+	private final ObservableList<MovimientoInventario> listaMovimientosInventario = FXCollections.observableArrayList();
+	private Producto productoInventarioSeleccionado;
+
 	public CPrincipal(CVista vista, MDatos datos) {
 		this.vista = vista;
 		this.datos = datos;
 		inicializarNavegacion();
 		actualizarEstadoInicial();
 		inicializarModuloProductos();
+		inicializarModuloInventario();
 		inicializarModuloTurnosYCortes();
 		inicializarModuloCotejo();
 		sincronizarEstadoTurno();
@@ -112,6 +119,10 @@ public class CPrincipal {
 		if (indiceActivo == 3) {
 			cargarTurnosCotejo();
 			cargarCotejo();
+		} else if (indiceActivo == 6) {
+			cargarCategoriasInventario();
+			cargarInventario();
+			cargarMovimientosInventario();
 		} else if (indiceActivo == 7) {
 			sincronizarEstadoTurno();
 			cargarHistorialCortes();
@@ -1219,6 +1230,289 @@ public class CPrincipal {
 			return textoSeguro(fecha);
 		}
 		return fecha.substring(11, 16);
+	}
+
+	// ==================== MODULO INVENTARIO (PASO 5) ====================
+
+	private void inicializarModuloInventario() {
+		configurarTablasInventario();
+
+		vista.getCmbInvTipoMovimiento().setItems(FXCollections.observableArrayList("ENTRADA", "SALIDA", "AJUSTE"));
+		vista.getCmbInvTipoMovimiento().setValue("ENTRADA");
+		vista.getCmbInvTipoMovimiento().setOnAction(e -> actualizarAyudaTipoMovimiento());
+		actualizarAyudaTipoMovimiento();
+
+		vista.getCmbInvFiltroTipo().setItems(
+				FXCollections.observableArrayList("Todos", "ENTRADA", "SALIDA", "AJUSTE", "VENTA", "DEVOLUCION"));
+		vista.getCmbInvFiltroTipo().setValue("Todos");
+
+		vista.getTxtInvBuscar().textProperty().addListener((o, a, b) -> cargarInventario());
+		vista.getCmbInvCategoria().setOnAction(e -> cargarInventario());
+		vista.getChkInvSoloStockBajo().setOnAction(e -> cargarInventario());
+		vista.getBtnInvRefrescar().setOnAction(e -> {
+			cargarCategoriasInventario();
+			cargarInventario();
+			cargarMovimientosInventario();
+		});
+
+		vista.getTblInvExistencias().getSelectionModel().selectedItemProperty()
+				.addListener((obs, oldSel, newSel) -> seleccionarProductoInventario(newSel));
+
+		vista.getBtnInvAplicarMovimiento().setOnAction(e -> aplicarMovimientoInventario());
+		vista.getBtnInvActualizarMinimo().setOnAction(e -> actualizarStockMinimoInventario());
+
+		vista.getBtnInvFiltrarMov().setOnAction(e -> cargarMovimientosInventario());
+		vista.getBtnInvTodosMov().setOnAction(e -> {
+			vista.getDpInvFechaMov().setValue(null);
+			vista.getCmbInvFiltroTipo().setValue("Todos");
+			vista.getTxtInvFiltroProdMov().clear();
+			cargarMovimientosInventario();
+		});
+
+		cargarCategoriasInventario();
+		cargarInventario();
+		cargarMovimientosInventario();
+	}
+
+	private void configurarTablasInventario() {
+		vista.getColInvSku().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getSku())));
+		vista.getColInvNombre()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombre())));
+		vista.getColInvSubcategoria().setCellValueFactory(c -> {
+			Subcategoria sub = mapaSubcategorias.get(c.getValue().getIdSubcategoria());
+			return new SimpleStringProperty(sub != null ? sub.getNombre() : "Sin subcategoría");
+		});
+		vista.getColInvStockActual()
+				.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getStockActual()));
+		vista.getColInvStockMinimo()
+				.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getStockMinimo()));
+		vista.getColInvUnidad()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getUnidadMedida())));
+		vista.getColInvEstado().setCellValueFactory(c -> new SimpleStringProperty(obtenerEstadoStock(c.getValue())));
+		vista.getTblInvExistencias().setItems(listaInventarioExistencias);
+
+		vista.getTblInvExistencias().setRowFactory(tv -> new TableRow<>() {
+			@Override
+			protected void updateItem(Producto item, boolean empty) {
+				super.updateItem(item, empty);
+				getStyleClass().removeAll("stock-bajo-row", "stock-agotado-row");
+				if (!empty && item != null) {
+					if (item.getStockActual() <= 0) {
+						getStyleClass().add("stock-agotado-row");
+					} else if (item.isStockBajo()) {
+						getStyleClass().add("stock-bajo-row");
+					}
+				}
+			}
+		});
+
+		vista.getColMovId().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getId()));
+		vista.getColMovFecha()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoCortoFecha(c.getValue().getFechaMovimiento())));
+		vista.getColMovProducto()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreProducto())));
+		vista.getColMovTipo()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getTipoMovimiento())));
+		vista.getColMovCantidad().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidad()));
+		vista.getColMovStockAnt().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getStockAnterior()));
+		vista.getColMovStockNuevo().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getStockNuevo()));
+		vista.getColMovMotivo()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getMotivo())));
+		vista.getTblInvMovimientos().setItems(listaMovimientosInventario);
+	}
+
+	private void cargarCategoriasInventario() {
+		Categoria seleccionActual = vista.getCmbInvCategoria().getValue();
+		int idSel = seleccionActual != null ? seleccionActual.getId() : 0;
+
+		ObservableList<Categoria> opciones = FXCollections.observableArrayList();
+		opciones.add(new Categoria(0, "Todas las categorías", "", true));
+		opciones.addAll(datos.listarCategorias(true));
+		vista.getCmbInvCategoria().setItems(opciones);
+
+		Categoria restaurar = opciones.get(0);
+		for (Categoria cat : opciones) {
+			if (cat.getId() == idSel) {
+				restaurar = cat;
+				break;
+			}
+		}
+		vista.getCmbInvCategoria().setValue(restaurar);
+	}
+
+	private void cargarInventario() {
+		List<Producto> activos = datos.listarProductosActivos();
+		String filtroTexto = vista.getTxtInvBuscar().getText() == null ? ""
+				: vista.getTxtInvBuscar().getText().trim().toLowerCase();
+		Categoria catFiltro = vista.getCmbInvCategoria().getValue();
+		int idCategoriaFiltro = catFiltro != null ? catFiltro.getId() : 0;
+		boolean soloStockBajo = vista.getChkInvSoloStockBajo().isSelected();
+
+		int totalActivos = activos.size();
+		int totalStockBajo = 0;
+		int totalUnidades = 0;
+		StringBuilder nombresAlerta = new StringBuilder();
+
+		listaInventarioExistencias.clear();
+		for (Producto p : activos) {
+			totalUnidades += Math.max(0, p.getStockActual());
+			if (p.isStockBajo()) {
+				totalStockBajo++;
+				if (totalStockBajo <= 5) {
+					if (nombresAlerta.length() > 0) {
+						nombresAlerta.append(", ");
+					}
+					nombresAlerta.append(p.getNombre()).append(" (").append(p.getStockActual()).append("/")
+							.append(p.getStockMinimo()).append(")");
+				}
+			}
+
+			if (soloStockBajo && !p.isStockBajo()) {
+				continue;
+			}
+			if (idCategoriaFiltro > 0) {
+				Subcategoria sub = mapaSubcategorias.get(p.getIdSubcategoria());
+				if (sub == null || sub.getIdCategoria() != idCategoriaFiltro) {
+					continue;
+				}
+			}
+			if (!filtroTexto.isEmpty()) {
+				String nombre = textoSeguro(p.getNombre()).toLowerCase();
+				String sku = textoSeguro(p.getSku()).toLowerCase();
+				if (!nombre.contains(filtroTexto) && !sku.contains(filtroTexto)) {
+					continue;
+				}
+			}
+			listaInventarioExistencias.add(p);
+		}
+
+		vista.getLblInvTotalProductos().setText(String.valueOf(totalActivos));
+		vista.getLblInvTotalStockBajo().setText(String.valueOf(totalStockBajo));
+		vista.getLblInvTotalUnidades().setText(String.valueOf(totalUnidades));
+
+		vista.getLblInvAlertaStockBajo().getStyleClass().removeAll("warning-banner", "ok-banner");
+		if (totalStockBajo > 0) {
+			String sufijo = totalStockBajo > 5 ? " y " + (totalStockBajo - 5) + " más." : ".";
+			vista.getLblInvAlertaStockBajo().setText("ALERTA DE INVENTARIO BAJO: " + totalStockBajo
+					+ " producto(s) en mínimo o agotados: " + nombresAlerta + sufijo);
+			vista.getLblInvAlertaStockBajo().getStyleClass().add("warning-banner");
+		} else {
+			vista.getLblInvAlertaStockBajo()
+					.setText("Inventario saludable: todos los productos activos están por encima de su stock mínimo.");
+			vista.getLblInvAlertaStockBajo().getStyleClass().add("ok-banner");
+		}
+
+		if (productoInventarioSeleccionado != null) {
+			Producto actualizado = datos.buscarPorId(productoInventarioSeleccionado.getId());
+			seleccionarProductoInventario(actualizado);
+		}
+	}
+
+	private void seleccionarProductoInventario(Producto p) {
+		productoInventarioSeleccionado = p;
+		if (p == null) {
+			vista.getLblInvProdSeleccionado().setText("Selecciona un producto de la tabla");
+			vista.getLblInvStockInfo().setText("Stock actual: — | Mínimo: —");
+			vista.getTxtInvNuevoStockMinimo().clear();
+			return;
+		}
+		vista.getLblInvProdSeleccionado().setText(p.getNombre() + " (" + textoSeguro(p.getSku()) + ")");
+		vista.getLblInvStockInfo().setText("Stock actual: " + p.getStockActual() + " " + textoSeguro(p.getUnidadMedida())
+				+ " | Mínimo: " + p.getStockMinimo() + " | Estado: " + obtenerEstadoStock(p));
+		vista.getTxtInvNuevoStockMinimo().setText(String.valueOf(p.getStockMinimo()));
+	}
+
+	private void actualizarAyudaTipoMovimiento() {
+		String tipo = vista.getCmbInvTipoMovimiento().getValue();
+		if ("SALIDA".equals(tipo)) {
+			vista.getLblInvTipoAyuda().setText("SALIDA resta unidades al stock actual (no permite stock negativo).");
+		} else if ("AJUSTE".equals(tipo)) {
+			vista.getLblInvTipoAyuda().setText("AJUSTE fija el stock actual exactamente al nuevo valor indicado.");
+		} else {
+			vista.getLblInvTipoAyuda().setText("ENTRADA suma unidades al stock actual.");
+		}
+	}
+
+	private void aplicarMovimientoInventario() {
+		if (productoInventarioSeleccionado == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Producto requerido",
+					"Selecciona un producto de la tabla de existencias.");
+			return;
+		}
+		String tipo = vista.getCmbInvTipoMovimiento().getValue();
+		int cantidad = parseInt(vista.getTxtInvCantidad().getText(), -1);
+		if ("AJUSTE".equals(tipo)) {
+			if (cantidad < 0) {
+				mostrarAlerta(Alert.AlertType.WARNING, "Cantidad inválida",
+						"Ingresa un nuevo stock válido mayor o igual a 0.");
+				return;
+			}
+		} else if (cantidad <= 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Cantidad inválida",
+					"Ingresa una cantidad entera mayor a 0.");
+			return;
+		}
+
+		if ("SALIDA".equals(tipo) && cantidad > productoInventarioSeleccionado.getStockActual()) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Stock insuficiente",
+					"La salida (" + cantidad + ") supera el stock actual ("
+							+ productoInventarioSeleccionado.getStockActual() + ").");
+			return;
+		}
+
+		String motivo = vista.getTxtInvMotivo().getText();
+		boolean ok = datos.registrarMovimientoInventario(productoInventarioSeleccionado.getId(), tipo, cantidad, motivo);
+		if (!ok) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo registrar el movimiento en Access.");
+			return;
+		}
+
+		vista.getTxtInvCantidad().clear();
+		vista.getTxtInvMotivo().clear();
+		cargarInventario();
+		cargarMovimientosInventario();
+		aplicarFiltroProductos();
+		mostrarAlerta(Alert.AlertType.INFORMATION, "Movimiento registrado",
+				"Se aplicó " + tipo + " correctamente al inventario.");
+	}
+
+	private void actualizarStockMinimoInventario() {
+		if (productoInventarioSeleccionado == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Producto requerido",
+					"Selecciona un producto de la tabla para actualizar su stock mínimo.");
+			return;
+		}
+		int nuevoMinimo = parseInt(vista.getTxtInvNuevoStockMinimo().getText(), -1);
+		if (nuevoMinimo < 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Dato inválido",
+					"Ingresa un stock mínimo válido mayor o igual a 0.");
+			return;
+		}
+		if (!datos.actualizarStockMinimo(productoInventarioSeleccionado.getId(), nuevoMinimo)) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo actualizar el stock mínimo.");
+			return;
+		}
+		cargarInventario();
+		aplicarFiltroProductos();
+		mostrarAlerta(Alert.AlertType.INFORMATION, "Stock mínimo actualizado",
+				"Stock mínimo actualizado a " + nuevoMinimo + " para " + productoInventarioSeleccionado.getNombre() + ".");
+	}
+
+	private void cargarMovimientosInventario() {
+		LocalDate fecha = vista.getDpInvFechaMov().getValue();
+		String tipo = vista.getCmbInvFiltroTipo().getValue();
+		String textoProd = vista.getTxtInvFiltroProdMov().getText();
+		listaMovimientosInventario.setAll(datos.listarMovimientosInventario(fecha, tipo, textoProd));
+	}
+
+	private String obtenerEstadoStock(Producto p) {
+		if (p == null) {
+			return "";
+		}
+		if (p.getStockActual() <= 0) {
+			return "AGOTADO";
+		}
+		return p.isStockBajo() ? "STOCK BAJO" : "OK";
 	}
 
 	// ==================== UTILIDADES ====================

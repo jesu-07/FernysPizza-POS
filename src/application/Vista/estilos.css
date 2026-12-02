@@ -242,3 +242,11 @@
 	-fx-font-size: 13px;
 	-fx-opacity: 0.65;
 }
+
+.stock-bajo-row {
+	-fx-background-color: #FFF4E5;
+}
+
+.stock-agotado-row {
+	-fx-background-color: #FDECEC;
+}
