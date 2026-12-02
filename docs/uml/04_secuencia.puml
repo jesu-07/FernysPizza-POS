@@ -1,0 +1,70 @@
+@startuml 04_secuencia
+!pragma layout smetana
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam sequence {
+    ParticipantBackgroundColor #FAF7F2
+    ParticipantBorderColor #C84B31
+    ActorBackgroundColor #231F20
+    ActorBorderColor #231F20
+    LifeLineBorderColor #8C7E74
+    ArrowColor #231F20
+}
+
+actor Cajero
+participant "Vista.fxml /\nCVista" as Vista
+participant "CPrincipal" as Ctrl
+participant "MDatos" as Modelo
+participant "BaseDatos /\nConexion_Access" as BD
+database "fernys_pizza\n(.accdb)" as Access
+participant "Generador\nReportes" as Jasper
+
+Cajero -> Vista : Selecciona productos y pulsa "Cobrar"
+Vista -> Ctrl : Evento botón confirmar cobro
+Ctrl -> Ctrl : Valida turno, stock y pago dividido
+
+Ctrl -> Modelo : registrarVenta(venta, detalles, pagos)
+activate Modelo
+
+Modelo -> BD : insertarYObtenerId("ventas", ...)
+activate BD
+BD -> Access : INSERT INTO ventas (...)
+Access --> BD : id_venta generado
+BD --> Modelo : id_venta
+deactivate BD
+
+loop Por cada producto en detalles
+    Modelo -> BD : insertarYObtenerId("detalle_ventas", ...)
+    BD -> Access : INSERT INTO detalle_ventas (...)
+    Modelo -> BD : ejecutarActualizacion("UPDATE productos ...")
+    BD -> Access : UPDATE stock_actual = stock_actual - cantidad
+    Modelo -> BD : insertarYObtenerId("movimientos_inventario", ...)
+    BD -> Access : INSERT INTO movimientos_inventario (SALIDA)
+end
+
+loop Por cada método en pagos
+    Modelo -> BD : insertarYObtenerId("pagos_venta", ...)
+    BD -> Access : INSERT INTO pagos_venta (...)
+end
+
+Modelo --> Ctrl : id_venta (> 0)
+deactivate Modelo
+
+Ctrl -> Jasper : generarJasperPrint(reporteTicket, datos)
+activate Jasper
+Jasper -> Modelo : getBaseDatos().getConexion()
+Jasper -> Access : SELECT consulta de 14_ticket_venta.jrxml
+Access --> Jasper : ResultSet del ticket
+Jasper --> Ctrl : JasperPrint listo
+deactivate Jasper
+
+opt Exportar a PDF
+    Cajero -> Ctrl : Solicita exportar PDF
+    Ctrl -> Jasper : exportarPdf(jasperPrint, archivoPdf)
+    Jasper --> Ctrl : Archivo PDF generado
+end
+
+Ctrl -> Vista : Actualiza catálogo, limpia carrito y muestra ticket
+Vista --> Cajero : Confirmación visual de venta y ticket
+@enduml

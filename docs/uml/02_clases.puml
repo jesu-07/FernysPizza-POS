@@ -1,0 +1,165 @@
+@startuml 02_clases
+!pragma layout smetana
+skinparam dpi 180
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam classAttributeIconSize 0
+skinparam package {
+    BackgroundColor #FAF7F2
+    BorderColor #C84B31
+}
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #231F20
+    ArrowColor #231F20
+}
+
+left to right direction
+
+package "application" {
+    class Principal {
+        + main(args: String[]): void
+    }
+}
+
+package "application.Vista" {
+    class "Vista.fxml + estilos.css" as VistaFXML <<FXML>>
+}
+
+package "application.Controlador" {
+    class CVista {
+        - @FXML controles
+        + getPaneInicio(): VBox
+        + getPaneProductos(): VBox
+        + getPaneInventario(): VBox
+        + getPaneReportes(): VBox
+        + getPaneIA(): VBox
+    }
+    class CPrincipal {
+        - vista: CVista
+        - datos: MDatos
+        - servicioIA: ServicioIA
+        - generadorReportes: GeneradorReportes
+        + CPrincipal(vista: CVista, datos: MDatos)
+        - inicializarModuloProductos(): void
+        - inicializarModuloInventario(): void
+        - inicializarModuloVentas(): void
+        - inicializarModuloTurnosYCortes(): void
+        - inicializarModuloDevoluciones(): void
+        - inicializarModuloReportes(): void
+        - inicializarModuloIA(): void
+    }
+}
+
+package "application.Librerias" {
+    class "ListCrud<T>" as ListCrud
+}
+
+package "application.Modelo" {
+    abstract class ConexionBD {
+        # conexion: Connection
+        + getConexion(): Connection
+        + cerrarConexion(): void
+    }
+    class Conexion_Access extends ConexionBD {
+        + Conexion_Access(host, ruta, user, pass)
+    }
+    class BaseDatos {
+        - conexion: Connection
+        + consultar(tabla, campos, cond): ArrayList<String[]>
+        + insertarYObtenerId(tabla, campos, vals): int
+        + ejecutarActualizacion(sql, params...): boolean
+        + consultarSql(sql, params...): ArrayList<String[]>
+    }
+
+    interface "GestionDatos<T>" as GestionDatos {
+        + listarTodos(): List<T>
+        + buscarPorId(id: int): T
+        + desactivar(id: int): boolean
+    }
+
+    class MDatos implements GestionDatos {
+        - conexionAccess: ConexionBD
+        - baseDatos: BaseDatos
+        + registrarVenta(v, detalles, pagos): int
+        + registrarDevolucion(...): int
+        + guardarProducto(p: Producto): int
+        + registrarMovimientoInventario(...): boolean
+    }
+
+    abstract class EntidadBase {
+        - id: int
+        - activo: boolean
+        + {abstract} getResumen(): String
+    }
+
+    class Categoria
+    class Subcategoria
+    class Producto
+    class ProductoTamano
+    class ExtraCatalogo
+    class Repartidor
+    class Cliente
+    class MovimientoInventario
+    class TurnoCorte
+    class Venta
+    class DetalleVenta
+    class PagoVenta
+    class Devolucion
+    class DetalleDevolucion
+    class PagoCotejo
+
+    EntidadBase <|-- Categoria
+    EntidadBase <|-- Subcategoria
+    EntidadBase <|-- Producto
+    EntidadBase <|-- ProductoTamano
+    EntidadBase <|-- ExtraCatalogo
+    EntidadBase <|-- Repartidor
+    EntidadBase <|-- Cliente
+    EntidadBase <|-- MovimientoInventario
+    EntidadBase <|-- TurnoCorte
+    EntidadBase <|-- Venta
+    EntidadBase <|-- DetalleVenta
+    EntidadBase <|-- PagoVenta
+    EntidadBase <|-- Devolucion
+    EntidadBase <|-- DetalleDevolucion
+
+    abstract class ReporteBase {
+        - codigo: String
+        - titulo: String
+        - rutaJrxml: String
+        + {abstract} construirParametros(): Map<String, Object>
+    }
+    class ReporteInventario extends ReporteBase
+    class ReporteVentas extends ReporteBase
+    class ReporteDevoluciones extends ReporteBase
+
+    class GeneradorReportes {
+        + generarJasperPrint(reporte: ReporteBase, datos: MDatos): JasperPrint
+        + exportarPdf(jp: JasperPrint, destino: File): void
+    }
+
+    class ServicioIA {
+        + verificarEntorno(): EstadoOllama
+        + generarResumenEjecutivo(datos: MDatos): RespuestaIA
+        + generarSugerenciaReabastecimiento(datos: MDatos): RespuestaIA
+        + generarRecomendacionCombos(datos: MDatos): RespuestaIA
+        + responderConsultaLibre(pregunta: String, datos: MDatos): RespuestaIA
+    }
+}
+
+Principal --> CVista : carga FXML
+Principal --> MDatos : instancia
+Principal --> CPrincipal : inicia
+CVista ..> VistaFXML : vincula
+CPrincipal --> CVista : lee controles
+CPrincipal --> MDatos : consulta/persiste
+CPrincipal --> ServicioIA : consultas IA
+CPrincipal --> GeneradorReportes : reportes PDF
+CPrincipal ..> ListCrud : utilidades
+MDatos *-- Conexion_Access
+MDatos *-- BaseDatos
+BaseDatos --> ConexionBD : usa conexion
+GeneradorReportes --> ReporteBase : compila/llena
+GeneradorReportes --> MDatos : obtiene JDBC
+@enduml

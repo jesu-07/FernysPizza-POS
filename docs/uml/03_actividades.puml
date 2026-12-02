@@ -1,0 +1,65 @@
+@startuml 03_actividades
+!pragma layout smetana
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam activity {
+    BackgroundColor #FAF7F2
+    BorderColor #C84B31
+    DiamondBackgroundColor #FFF4E5
+    DiamondBorderColor #C84B31
+    StartColor #231F20
+    EndColor #C84B31
+}
+
+|Cajero / Sistema POS|
+start
+:Iniciar Ferny's Pizza POS;
+if (¿Existe turno abierto?) then (No)
+    :Ingresar nombre de cajero y fondo inicial;
+    |MDatos / Access|
+    :Insertar registro en turnos_cortes (Abierto);
+    |Cajero / Sistema POS|
+else (Sí)
+endif
+
+:Seleccionar canal de venta (Domicilio o Local);
+if (¿Canal = Domicilio?) then (Sí)
+    :Capturar teléfono (autocompleta cliente),\ndirección y asignar repartidor;
+else (No - Local)
+    :Capturar cliente/mesa y modalidad\n(Comiendo aquí / Para llevar);
+endif
+
+:Seleccionar productos del catálogo con imagen;
+:Configurar tamaño (Grande/Familiar/Jumbo),\nextras y notas rápidas de cocina;
+:Agregar al carrito y calcular\nSubtotal, IVA 16%, Descuento y Total;
+
+:Capturar pago dividido\n(Efectivo + Tarjeta + Transferencia);
+while (¿Pago cubre el Total?) is (No)
+    :Mostrar faltante y solicitar ajuste;
+endwhile (Sí)
+
+|MDatos / Access|
+:Guardar en ventas, detalle_ventas y pagos_venta;
+:Descontar stock_actual en productos;
+:Registrar salida en movimientos_inventario;
+
+|JasperReports|
+:Compilar/llenar 14_ticket_venta.jrxml;
+:Mostrar vista previa / exportar Ticket PDF;
+
+|Cajero / Sistema POS|
+if (¿Cliente solicita devolución?) then (Sí)
+    :Buscar venta por folio o fecha;
+    :Elegir devolución total o parcial y motivo;
+    |MDatos / Access|
+    :Registrar en devoluciones y detalle_devoluciones;
+    :Reponer stock_actual y registrar movimiento;
+    |JasperReports|
+    :Generar 15_comprobante_devolucion.jrxml (PDF);
+else (No)
+endif
+
+|Cajero / Sistema POS|
+stop
+@enduml

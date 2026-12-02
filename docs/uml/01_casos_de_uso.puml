@@ -1,0 +1,96 @@
+@startuml 01_casos_de_uso
+!pragma layout smetana
+skinparam dpi 200
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam roundcorner 10
+skinparam usecase {
+    BackgroundColor #FAF7F2
+    BorderColor #C84B31
+    ArrowColor #231F20
+}
+skinparam package {
+    BackgroundColor #FFFFFF
+    BorderColor #E4DDD3
+}
+
+left to right direction
+
+actor "Cajero / Encargado" as Cajero
+actor "Administrador" as Admin
+actor "Repartidor" as Repartidor
+actor "Asistente IA\n(Ollama / Java)" as IA
+
+Admin -|> Cajero
+
+rectangle "Ferny's Pizza POS" {
+    package "Turnos y Caja" {
+        usecase "Abrir Turno\n(Fondo Inicial)" as UC_AbrirTurno
+        usecase "Cerrar Turno y Arqueo" as UC_CerrarTurno
+        usecase "Cotejar Tarjetas y\nTransferencias" as UC_Cotejo
+        usecase "Consultar Historial\nde Cortes" as UC_HistCortes
+    }
+
+    package "Gestión de Ventas" {
+        usecase "Tomar Pedido\na Domicilio" as UC_Domicilio
+        usecase "Tomar Pedido\nen Local" as UC_Local
+        usecase "Configurar Tamaños,\nExtras y Notas" as UC_Wizard
+        usecase "Cobrar con\nPago Dividido" as UC_Cobrar
+        usecase "Emitir Ticket\nde Venta" as UC_Ticket
+    }
+
+    package "Catálogo e Inventario" {
+        usecase "Gestionar Productos,\nImágenes y Baja Lógica" as UC_Productos
+        usecase "Gestionar Categorías\ny Subcategorías" as UC_Categorias
+        usecase "Gestionar Extras\ny Repartidores" as UC_ExtrasRep
+        usecase "Registrar Entradas,\nSalidas y Ajustes" as UC_InvMov
+        usecase "Visualizar Alertas\nde Stock Bajo" as UC_Alertas
+    }
+
+    package "Devoluciones y Reportes" {
+        usecase "Registrar Devolución\nTotal o Parcial" as UC_Devolucion
+        usecase "Emitir Comprobante\nde Devolución" as UC_CompDev
+        usecase "Generar 13 Reportes\nJasperReports" as UC_Reportes
+        usecase "Exportar Reportes\na PDF" as UC_PDF
+    }
+
+    package "Inteligencia Artificial" {
+        usecase "Consultar Chat\nEmpresarial IA" as UC_ChatIA
+        usecase "Generar Resumen\nEjecutivo IA" as UC_ResumenIA
+        usecase "Sugerir Reabastecimiento\ny Combos" as UC_SugIA
+    }
+}
+
+Cajero --> UC_AbrirTurno
+Cajero --> UC_CerrarTurno
+Cajero --> UC_Cotejo
+Cajero --> UC_HistCortes
+Cajero --> UC_Domicilio
+Cajero --> UC_Local
+Cajero --> UC_Devolucion
+Cajero --> UC_ChatIA
+
+Admin --> UC_Productos
+Admin --> UC_Categorias
+Admin --> UC_ExtrasRep
+Admin --> UC_InvMov
+Admin --> UC_Alertas
+Admin --> UC_Reportes
+Admin --> UC_ResumenIA
+Admin --> UC_SugIA
+
+UC_Domicilio ..> UC_Wizard : <<include>>
+UC_Local ..> UC_Wizard : <<include>>
+UC_Domicilio ..> UC_Cobrar : <<include>>
+UC_Local ..> UC_Cobrar : <<include>>
+UC_Cobrar ..> UC_Ticket : <<include>>
+UC_Domicilio --> Repartidor : asigna entrega
+UC_Devolucion ..> UC_CompDev : <<include>>
+UC_Reportes ..> UC_PDF : <<extend>>
+
+UC_ChatIA --> IA
+UC_ResumenIA --> IA
+UC_SugIA --> IA
+@enduml
