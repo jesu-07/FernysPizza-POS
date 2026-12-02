@@ -14,6 +14,7 @@
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.FlowPane?>
@@ -24,17 +25,17 @@
 
 <BorderPane prefHeight="780.0" prefWidth="1260.0" styleClass="root-pane" stylesheets="@estilos.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="application.Controlador.CVista">
    <top>
-      <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="topbar">
+      <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="topbar">
          <padding>
-            <Insets bottom="12.0" left="20.0" right="20.0" top="12.0" />
+            <Insets bottom="8.0" left="18.0" right="20.0" top="8.0" />
          </padding>
          <children>
-            <VBox spacing="2.0">
-               <children>
-                  <Label styleClass="brand-title" text="Ferny's Pizza POS" />
-                  <Label styleClass="brand-subtitle" text="Sistema Punto de Venta Inteligente" />
-               </children>
-            </VBox>
+            <ImageView fitHeight="48.0" pickOnBounds="true" preserveRatio="true">
+               <image>
+                  <Image url="@logo_topbar.png" />
+               </image>
+            </ImageView>
+            <Label styleClass="brand-title" text="Ferny's Pizza POS" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="lblEstadoTurno" styleClass="badge-turno-cerrado" text="Turno: Cerrado" />
             <Label fx:id="lblEstadoConexion" styleClass="badge-conexion" text="Access: Verificando..." />
@@ -43,30 +44,30 @@
    </top>
 
    <left>
-      <VBox prefWidth="230.0" spacing="8.0" styleClass="sidebar">
+      <VBox prefWidth="230.0" spacing="6.0" styleClass="sidebar">
          <padding>
-            <Insets bottom="18.0" left="14.0" right="14.0" top="18.0" />
+            <Insets bottom="16.0" left="14.0" right="14.0" top="14.0" />
          </padding>
          <children>
-            <Label styleClass="sidebar-section" text="OPERACIÓN DIARIA" />
+            <Label maxWidth="1.7976931348623157E308" styleClass="sidebar-section-first" text="OPERACIÓN DIARIA" />
             <Button fx:id="btnNavInicio" maxWidth="1.7976931348623157E308" styleClass="nav-btn-active" text="Menú Inicial y Turno" />
             <Button fx:id="btnNavDomicilio" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Pedidos Domicilio" />
             <Button fx:id="btnNavLocal" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Pedidos Local" />
             <Button fx:id="btnNavCotejo" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Tarjetas y Transf." />
             <Button fx:id="btnNavDevoluciones" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Devoluciones" />
 
-            <Label styleClass="sidebar-section" text="CATÁLOGO Y CONTROL">
+            <Label maxWidth="1.7976931348623157E308" styleClass="sidebar-section" text="CATÁLOGO Y CONTROL">
                <VBox.margin>
-                  <Insets top="10.0" />
+                  <Insets top="8.0" />
                </VBox.margin>
             </Label>
             <Button fx:id="btnNavProductos" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Productos y Menú" />
             <Button fx:id="btnNavInventario" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Inventario" />
             <Button fx:id="btnNavCortes" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Historial y Cortes" />
 
-            <Label styleClass="sidebar-section" text="ANÁLISIS Y REPORTES">
+            <Label maxWidth="1.7976931348623157E308" styleClass="sidebar-section" text="ANÁLISIS Y REPORTES">
                <VBox.margin>
-                  <Insets top="10.0" />
+                  <Insets top="8.0" />
                </VBox.margin>
             </Label>
             <Button fx:id="btnNavReportes" maxWidth="1.7976931348623157E308" styleClass="nav-btn" text="Reportes Jasper" />
@@ -83,8 +84,12 @@
          <children>
             <VBox fx:id="paneInicio" spacing="16.0" styleClass="module-card">
                <children>
-                  <Label styleClass="page-title" text="Panel Principal — Ferny's Pizza" />
-                  <Label styleClass="page-desc" text="Arquitectura base MVC conectada a Microsoft Access mediante las clases oficiales del curso." wrapText="true" />
+                  <VBox spacing="3.0" styleClass="module-header, hdr-inicio">
+                     <children>
+                        <Label styleClass="page-title" text="Panel Principal — Ferny's Pizza" />
+                        <Label styleClass="page-desc" text="Resumen general de operación diaria, estado del turno en caja y estadísticas rápidas del catálogo." wrapText="true" />
+                     </children>
+                  </VBox>
                   <HBox alignment="CENTER_LEFT" spacing="14.0" styleClass="turno-hero-box">
                      <children>
                         <VBox spacing="4.0" HBox.hgrow="ALWAYS">
@@ -130,11 +135,11 @@
 
             <VBox fx:id="paneDomicilio" managed="false" spacing="10.0" styleClass="module-card" visible="false">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="module-header, hdr-ventas">
                      <children>
-                        <Label styleClass="page-title" text="Pedidos a Domicilio" />
+                        <Label minWidth="-Infinity" styleClass="page-title" text="Pedidos a Domicilio" />
                         <Region HBox.hgrow="ALWAYS" />
-                        <CheckBox fx:id="chkDomTicketImpreso" selected="true" text="Marcar ticket impreso al cobrar" />
+                        <CheckBox fx:id="chkDomTicketImpreso" minWidth="-Infinity" selected="true" text="Marcar ticket impreso al cobrar" />
                      </children>
                   </HBox>
                   <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="form-card">
@@ -313,7 +318,11 @@
 
             <VBox fx:id="paneLocal" managed="false" spacing="10.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Pedidos en Local" />
+                  <VBox spacing="2.0" styleClass="module-header, hdr-ventas">
+                     <children>
+                        <Label styleClass="page-title" text="Pedidos en Local" />
+                     </children>
+                  </VBox>
                   <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="form-card">
                      <children>
                         <VBox spacing="3.0" prefWidth="260.0">
@@ -338,8 +347,12 @@
 
             <VBox fx:id="paneCotejo" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Cotejo de Tarjetas y Transferencias" />
-                  <Label styleClass="page-desc" text="Compara tus tickets físicos de terminal y transferencias contra los pagos registrados en Access." wrapText="true" />
+                  <VBox spacing="3.0" styleClass="module-header, hdr-finanzas">
+                     <children>
+                        <Label styleClass="page-title" text="Cotejo de Tarjetas y Transferencias" />
+                        <Label styleClass="page-desc" text="Compara tus tickets físicos de terminal y transferencias contra los pagos registrados en Access." wrapText="true" />
+                     </children>
+                  </VBox>
                   <HBox alignment="CENTER_LEFT" spacing="10.0">
                      <children>
                         <Label text="Día:" />
@@ -428,8 +441,12 @@
 
             <VBox fx:id="paneDevoluciones" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Gestión de Devoluciones" />
-                  <Label styleClass="page-desc" text="Consulta ventas cobradas, aplica devoluciones totales o parciales, repone existencias automáticamente en Access y emite el comprobante." wrapText="true" />
+                  <VBox spacing="3.0" styleClass="module-header, hdr-devoluciones">
+                     <children>
+                        <Label styleClass="page-title" text="Gestión de Devoluciones" />
+                        <Label styleClass="page-desc" text="Consulta ventas cobradas, aplica devoluciones totales o parciales, repone existencias automáticamente en Access y emite el comprobante." wrapText="true" />
+                     </children>
+                  </VBox>
                   <TabPane fx:id="tabPaneDevoluciones" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                      <tabs>
                         <Tab text="Registrar Devolución">
@@ -563,7 +580,7 @@
 
             <VBox fx:id="paneProductos" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="module-header, hdr-catalogo">
                      <children>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                            <children>
@@ -920,8 +937,12 @@
 
             <VBox fx:id="paneInventario" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Gestión de Inventario" />
-                  <Label styleClass="page-desc" text="Consulta existencias, registra entradas, salidas o ajustes de stock y monitorea alertas de inventario bajo." wrapText="true" />
+                  <VBox spacing="3.0" styleClass="module-header, hdr-inventario">
+                     <children>
+                        <Label styleClass="page-title" text="Gestión de Inventario" />
+                        <Label styleClass="page-desc" text="Consulta existencias, registra entradas, salidas o ajustes de stock y monitorea alertas de inventario bajo." wrapText="true" />
+                     </children>
+                  </VBox>
                   <Label fx:id="lblInvAlertaStockBajo" maxWidth="1.7976931348623157E308" styleClass="ok-banner" text="Verificando niveles de inventario..." wrapText="true" />
                   <HBox spacing="12.0">
                      <children>
@@ -1044,8 +1065,12 @@
 
             <VBox fx:id="paneCortes" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Turnos, Corte de Caja e Historial" />
-                  <Label styleClass="page-desc" text="Abre turno con fondo inicial, realiza el arqueo contra tu cuaderno al cierre y consulta cortes anteriores." wrapText="true" />
+                  <VBox spacing="3.0" styleClass="module-header, hdr-cortes">
+                     <children>
+                        <Label styleClass="page-title" text="Turnos, Corte de Caja e Historial" />
+                        <Label styleClass="page-desc" text="Abre turno con fondo inicial, realiza el arqueo contra tu cuaderno al cierre y consulta cortes anteriores." wrapText="true" />
+                     </children>
+                  </VBox>
                   <TabPane fx:id="tabPaneCortes" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                      <tabs>
                         <Tab text="Turno Actual y Arqueo">
@@ -1219,7 +1244,7 @@
 
             <VBox fx:id="paneReportes" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="module-header, hdr-reportes">
                      <children>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                            <children>
@@ -1232,30 +1257,30 @@
 
                   <VBox spacing="10.0" styleClass="form-panel">
                      <children>
-                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
                            <children>
-                              <Label styleClass="field-label" text="Reporte:" />
-                              <ComboBox fx:id="cmbRepTipo" prefWidth="340.0" />
-                              <CheckBox fx:id="chkRepSoloActivos" selected="true" text="Solo activos" />
-                              <ComboBox fx:id="cmbRepCategoria" prefWidth="175.0" promptText="Categoría" />
-                              <ComboBox fx:id="cmbRepSubcategoria" prefWidth="175.0" promptText="Subcategoría" />
-                              <Label styleClass="field-label" text="Año:" />
-                              <TextField fx:id="txtRepAnio" prefWidth="70.0" promptText="Todos" />
+                              <Label minWidth="-Infinity" styleClass="field-label" text="Reporte:" />
+                              <ComboBox fx:id="cmbRepTipo" prefWidth="285.0" />
+                              <CheckBox fx:id="chkRepSoloActivos" minWidth="-Infinity" selected="true" text="Solo activos" />
+                              <ComboBox fx:id="cmbRepCategoria" prefWidth="150.0" promptText="Categoría" />
+                              <ComboBox fx:id="cmbRepSubcategoria" prefWidth="155.0" promptText="Subcategoría" />
+                              <Label minWidth="-Infinity" styleClass="field-label" text="Año:" />
+                              <TextField fx:id="txtRepAnio" prefWidth="64.0" promptText="Todos" />
                            </children>
                         </HBox>
 
-                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
                            <children>
-                              <Label styleClass="field-label" text="Desde:" />
-                              <DatePicker fx:id="dpRepInicio" prefWidth="135.0" />
-                              <Label styleClass="field-label" text="Hasta:" />
-                              <DatePicker fx:id="dpRepFin" prefWidth="135.0" />
-                              <ComboBox fx:id="cmbRepVenta" prefWidth="190.0" promptText="Venta (Ticket)" />
-                              <ComboBox fx:id="cmbRepDevolucion" prefWidth="190.0" promptText="Devolución (Comprobante)" />
+                              <Label minWidth="-Infinity" styleClass="field-label" text="Desde:" />
+                              <DatePicker fx:id="dpRepInicio" prefWidth="118.0" />
+                              <Label minWidth="-Infinity" styleClass="field-label" text="Hasta:" />
+                              <DatePicker fx:id="dpRepFin" prefWidth="118.0" />
+                              <ComboBox fx:id="cmbRepVenta" prefWidth="155.0" promptText="Venta (Ticket)" />
+                              <ComboBox fx:id="cmbRepDevolucion" prefWidth="160.0" promptText="Devolución (Comp.)" />
                               <Region HBox.hgrow="ALWAYS" />
-                              <Button fx:id="btnRepVistaPrevia" styleClass="btn-primary" text="Vista previa" />
-                              <Button fx:id="btnRepExportarPdf" styleClass="btn-success" text="Exportar PDF" />
-                              <Button fx:id="btnRepJasperViewer" styleClass="btn-secondary" text="JasperViewer" />
+                              <Button fx:id="btnRepVistaPrevia" minWidth="-Infinity" styleClass="btn-primary" text="Vista previa" />
+                              <Button fx:id="btnRepExportarPdf" minWidth="-Infinity" styleClass="btn-success" text="Exportar PDF" />
+                              <Button fx:id="btnRepJasperViewer" minWidth="-Infinity" styleClass="btn-secondary" text="JasperViewer" />
                            </children>
                         </HBox>
                      </children>
@@ -1266,18 +1291,18 @@
                         <HBox alignment="CENTER_LEFT" spacing="8.0">
                            <children>
                               <Label fx:id="lblRepEstado" maxWidth="1.7976931348623157E308" styleClass="page-desc" text="Selecciona un reporte y presiona Vista previa." HBox.hgrow="ALWAYS" />
-                              <Button fx:id="btnRepPagAnt" styleClass="btn-secondary" text="◀ Anterior" />
-                              <Label fx:id="lblRepPagina" styleClass="field-label" text="Pág. 0 / 0" />
-                              <Button fx:id="btnRepPagSig" styleClass="btn-secondary" text="Siguiente ▶" />
+                              <Button fx:id="btnRepPagAnt" minWidth="-Infinity" styleClass="btn-secondary" text="◀ Anterior" />
+                              <Label fx:id="lblRepPagina" minWidth="-Infinity" styleClass="field-label" text="Pág. 0 / 0" />
+                              <Button fx:id="btnRepPagSig" minWidth="-Infinity" styleClass="btn-secondary" text="Siguiente ▶" />
                               <Separator orientation="VERTICAL" />
-                              <Button fx:id="btnRepZoomMenos" styleClass="btn-secondary" text="−" />
-                              <Label fx:id="lblRepZoom" styleClass="field-label" text="100%" />
-                              <Button fx:id="btnRepZoomMas" styleClass="btn-secondary" text="+" />
+                              <Button fx:id="btnRepZoomMenos" minWidth="-Infinity" styleClass="btn-secondary" text="−" />
+                              <Label fx:id="lblRepZoom" minWidth="-Infinity" styleClass="field-label" text="100%" />
+                              <Button fx:id="btnRepZoomMas" minWidth="-Infinity" styleClass="btn-secondary" text="+" />
                            </children>
                         </HBox>
-                        <ScrollPane fx:id="scrollRepPreview" fitToWidth="true" styleClass="chat-scroll" VBox.vgrow="ALWAYS">
+                        <ScrollPane fx:id="scrollRepPreview" fitToWidth="true" styleClass="report-preview-scroll" VBox.vgrow="ALWAYS">
                            <content>
-                              <VBox alignment="CENTER" spacing="8.0" style="-fx-padding: 14; -fx-background-color: #E8E2D8;">
+                              <VBox alignment="CENTER" spacing="8.0" style="-fx-padding: 14; -fx-background-color: #EFEBE4;">
                                  <children>
                                     <ImageView fx:id="imgRepPreview" preserveRatio="true" />
                                  </children>
@@ -1291,7 +1316,7 @@
 
             <VBox fx:id="paneIA" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="module-header, hdr-ia">
                      <children>
                         <VBox spacing="2.0" HBox.hgrow="ALWAYS">
                            <children>
@@ -1299,8 +1324,8 @@
                               <Label styleClass="page-desc" text="Análisis inteligente de ventas, sugerencias de reabastecimiento, combos recomendados y consultas empresariales con datos reales de Access." wrapText="true" />
                            </children>
                         </VBox>
-                        <Label fx:id="lblIaEstadoModelo" styleClass="warning-banner" text="Verificando modelo local..." />
-                        <Button fx:id="btnIaVerificarConfig" styleClass="btn-secondary" text="Verificar / Instalar qwen3:4b-instruct" />
+                        <Label fx:id="lblIaEstadoModelo" minWidth="-Infinity" styleClass="warning-banner" text="Verificando modelo local..." />
+                        <Button fx:id="btnIaVerificarConfig" minWidth="-Infinity" styleClass="btn-secondary" text="Verificar / Instalar modelo" />
                      </children>
                   </HBox>
 
