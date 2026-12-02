@@ -1217,10 +1217,75 @@
                </children>
             </VBox>
 
-            <VBox fx:id="paneReportes" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneReportes" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Reportes JasperReports (.jrxml / PDF)" />
-                  <Label styleClass="page-desc" text="Módulo en desarrollo: generación de reportes administrativos con filtros, vista previa y exportación PDF." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="page-title" text="Reportes y Comprobantes (JasperReports / PDF)" />
+                              <Label fx:id="lblRepFiltroInfo" styleClass="page-desc" text="Selecciona cualquiera de los 13 reportes obligatorios o comprobantes, ajusta los filtros y genera vista previa o PDF." wrapText="true" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+
+                  <VBox spacing="10.0" styleClass="form-panel">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label styleClass="field-label" text="Reporte:" />
+                              <ComboBox fx:id="cmbRepTipo" prefWidth="340.0" />
+                              <CheckBox fx:id="chkRepSoloActivos" selected="true" text="Solo activos" />
+                              <ComboBox fx:id="cmbRepCategoria" prefWidth="175.0" promptText="Categoría" />
+                              <ComboBox fx:id="cmbRepSubcategoria" prefWidth="175.0" promptText="Subcategoría" />
+                              <Label styleClass="field-label" text="Año:" />
+                              <TextField fx:id="txtRepAnio" prefWidth="70.0" promptText="Todos" />
+                           </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label styleClass="field-label" text="Desde:" />
+                              <DatePicker fx:id="dpRepInicio" prefWidth="135.0" />
+                              <Label styleClass="field-label" text="Hasta:" />
+                              <DatePicker fx:id="dpRepFin" prefWidth="135.0" />
+                              <ComboBox fx:id="cmbRepVenta" prefWidth="190.0" promptText="Venta (Ticket)" />
+                              <ComboBox fx:id="cmbRepDevolucion" prefWidth="190.0" promptText="Devolución (Comprobante)" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnRepVistaPrevia" styleClass="btn-primary" text="Vista previa" />
+                              <Button fx:id="btnRepExportarPdf" styleClass="btn-success" text="Exportar PDF" />
+                              <Button fx:id="btnRepJasperViewer" styleClass="btn-secondary" text="JasperViewer" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+
+                  <VBox spacing="8.0" styleClass="form-panel" VBox.vgrow="ALWAYS">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="8.0">
+                           <children>
+                              <Label fx:id="lblRepEstado" maxWidth="1.7976931348623157E308" styleClass="page-desc" text="Selecciona un reporte y presiona Vista previa." HBox.hgrow="ALWAYS" />
+                              <Button fx:id="btnRepPagAnt" styleClass="btn-secondary" text="◀ Anterior" />
+                              <Label fx:id="lblRepPagina" styleClass="field-label" text="Pág. 0 / 0" />
+                              <Button fx:id="btnRepPagSig" styleClass="btn-secondary" text="Siguiente ▶" />
+                              <Separator orientation="VERTICAL" />
+                              <Button fx:id="btnRepZoomMenos" styleClass="btn-secondary" text="−" />
+                              <Label fx:id="lblRepZoom" styleClass="field-label" text="100%" />
+                              <Button fx:id="btnRepZoomMas" styleClass="btn-secondary" text="+" />
+                           </children>
+                        </HBox>
+                        <ScrollPane fx:id="scrollRepPreview" fitToWidth="true" styleClass="chat-scroll" VBox.vgrow="ALWAYS">
+                           <content>
+                              <VBox alignment="CENTER" spacing="8.0" style="-fx-padding: 14; -fx-background-color: #E8E2D8;">
+                                 <children>
+                                    <ImageView fx:id="imgRepPreview" preserveRatio="true" />
+                                 </children>
+                              </VBox>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
                </children>
             </VBox>
 

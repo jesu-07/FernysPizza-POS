@@ -10,6 +10,7 @@ import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
+import application.Modelo.ReporteBase;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
 import application.Modelo.Venta;
@@ -1791,6 +1792,51 @@ public class CVista {
 	@FXML
 	private Button btnIaEnviar;
 
+	@FXML
+	private Label lblRepFiltroInfo;
+	@FXML
+	private ComboBox<ReporteBase> cmbRepTipo;
+	@FXML
+	private CheckBox chkRepSoloActivos;
+	@FXML
+	private ComboBox<Categoria> cmbRepCategoria;
+	@FXML
+	private ComboBox<Subcategoria> cmbRepSubcategoria;
+	@FXML
+	private TextField txtRepAnio;
+	@FXML
+	private DatePicker dpRepInicio;
+	@FXML
+	private DatePicker dpRepFin;
+	@FXML
+	private ComboBox<Venta> cmbRepVenta;
+	@FXML
+	private ComboBox<Devolucion> cmbRepDevolucion;
+	@FXML
+	private Button btnRepVistaPrevia;
+	@FXML
+	private Button btnRepExportarPdf;
+	@FXML
+	private Button btnRepJasperViewer;
+	@FXML
+	private Label lblRepEstado;
+	@FXML
+	private Button btnRepPagAnt;
+	@FXML
+	private Label lblRepPagina;
+	@FXML
+	private Button btnRepPagSig;
+	@FXML
+	private Button btnRepZoomMenos;
+	@FXML
+	private Label lblRepZoom;
+	@FXML
+	private Button btnRepZoomMas;
+	@FXML
+	private ScrollPane scrollRepPreview;
+	@FXML
+	private ImageView imgRepPreview;
+
 	public TabPane getTabPaneDevoluciones() {
 		return tabPaneDevoluciones;
 	}
@@ -2005,5 +2051,93 @@ public class CVista {
 
 	public Button getBtnIaEnviar() {
 		return btnIaEnviar;
+	}
+
+	public Label getLblRepFiltroInfo() {
+		return lblRepFiltroInfo;
+	}
+
+	public ComboBox<ReporteBase> getCmbRepTipo() {
+		return cmbRepTipo;
+	}
+
+	public CheckBox getChkRepSoloActivos() {
+		return chkRepSoloActivos;
+	}
+
+	public ComboBox<Categoria> getCmbRepCategoria() {
+		return cmbRepCategoria;
+	}
+
+	public ComboBox<Subcategoria> getCmbRepSubcategoria() {
+		return cmbRepSubcategoria;
+	}
+
+	public TextField getTxtRepAnio() {
+		return txtRepAnio;
+	}
+
+	public DatePicker getDpRepInicio() {
+		return dpRepInicio;
+	}
+
+	public DatePicker getDpRepFin() {
+		return dpRepFin;
+	}
+
+	public ComboBox<Venta> getCmbRepVenta() {
+		return cmbRepVenta;
+	}
+
+	public ComboBox<Devolucion> getCmbRepDevolucion() {
+		return cmbRepDevolucion;
+	}
+
+	public Button getBtnRepVistaPrevia() {
+		return btnRepVistaPrevia;
+	}
+
+	public Button getBtnRepExportarPdf() {
+		return btnRepExportarPdf;
+	}
+
+	public Button getBtnRepJasperViewer() {
+		return btnRepJasperViewer;
+	}
+
+	public Label getLblRepEstado() {
+		return lblRepEstado;
+	}
+
+	public Button getBtnRepPagAnt() {
+		return btnRepPagAnt;
+	}
+
+	public Label getLblRepPagina() {
+		return lblRepPagina;
+	}
+
+	public Button getBtnRepPagSig() {
+		return btnRepPagSig;
+	}
+
+	public Button getBtnRepZoomMenos() {
+		return btnRepZoomMenos;
+	}
+
+	public Label getLblRepZoom() {
+		return lblRepZoom;
+	}
+
+	public Button getBtnRepZoomMas() {
+		return btnRepZoomMas;
+	}
+
+	public ScrollPane getScrollRepPreview() {
+		return scrollRepPreview;
+	}
+
+	public ImageView getImgRepPreview() {
+		return imgRepPreview;
 	}
 }
