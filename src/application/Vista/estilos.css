@@ -298,3 +298,56 @@
 	-fx-font-weight: bold;
 	-fx-cursor: hand;
 }
+
+.chat-scroll {
+	-fx-background-color: #FAF7F2;
+	-fx-background: #FAF7F2;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 8;
+	-fx-background-radius: 8;
+}
+
+.chat-scroll > .viewport {
+	-fx-background-color: #FAF7F2;
+}
+
+.chat-container {
+	-fx-background-color: #FAF7F2;
+	-fx-padding: 12;
+}
+
+.chat-bubble-user {
+	-fx-background-color: #C84B31;
+	-fx-background-radius: 14 14 2 14;
+	-fx-padding: 10 14 10 14;
+}
+
+.chat-bubble-bot {
+	-fx-background-color: #FFFFFF;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 14 14 14 2;
+	-fx-background-radius: 14 14 14 2;
+	-fx-padding: 10 14 10 14;
+}
+
+.chat-author-user {
+	-fx-text-fill: #FDE7DF;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+}
+
+.chat-author-bot {
+	-fx-text-fill: #C84B31;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+}
+
+.chat-text-user {
+	-fx-text-fill: #FFFFFF;
+	-fx-font-size: 13px;
+}
+
+.chat-text-bot {
+	-fx-text-fill: #231F20;
+	-fx-font-size: 13px;
+}

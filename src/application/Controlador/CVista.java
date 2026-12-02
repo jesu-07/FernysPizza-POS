@@ -1,7 +1,9 @@
 package application.Controlador;
 
 import application.Modelo.Categoria;
+import application.Modelo.DetalleDevolucion;
 import application.Modelo.DetalleVenta;
+import application.Modelo.Devolucion;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
@@ -17,6 +19,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
@@ -1676,5 +1679,331 @@ public class CVista {
 
 	public TableColumn<Venta, String> getColVenEstado() {
 		return colVenEstado;
+	}
+
+	@FXML
+	private TabPane tabPaneDevoluciones;
+	@FXML
+	private DatePicker dpDevFecha;
+	@FXML
+	private Button btnDevHoy;
+	@FXML
+	private TextField txtDevBuscarVenta;
+	@FXML
+	private Button btnDevBuscar;
+	@FXML
+	private Button btnDevVerTodas;
+	@FXML
+	private TableView<Venta> tblDevVentas;
+	@FXML
+	private TableColumn<Venta, String> colDevVenFolio;
+	@FXML
+	private TableColumn<Venta, String> colDevVenFecha;
+	@FXML
+	private TableColumn<Venta, String> colDevVenCliente;
+	@FXML
+	private TableColumn<Venta, String> colDevVenCanal;
+	@FXML
+	private TableColumn<Venta, String> colDevVenTotal;
+	@FXML
+	private TableColumn<Venta, String> colDevVenEstado;
+	@FXML
+	private Label lblDevVentaSeleccionada;
+	@FXML
+	private CheckBox chkDevTotal;
+	@FXML
+	private TableView<DetalleDevolucion> tblDevLineas;
+	@FXML
+	private TableColumn<DetalleDevolucion, String> colDevLinProducto;
+	@FXML
+	private TableColumn<DetalleDevolucion, Number> colDevLinComprado;
+	@FXML
+	private TableColumn<DetalleDevolucion, Number> colDevLinYaDev;
+	@FXML
+	private TableColumn<DetalleDevolucion, Number> colDevLinDevolver;
+	@FXML
+	private TableColumn<DetalleDevolucion, String> colDevLinMonto;
+	@FXML
+	private HBox boxDevParcialControles;
+	@FXML
+	private TextField txtDevCantParcial;
+	@FXML
+	private Button btnDevAplicarCant;
+	@FXML
+	private Button btnDevTodaLinea;
+	@FXML
+	private Button btnDevCeroLinea;
+	@FXML
+	private TextField txtDevMotivo;
+	@FXML
+	private Label lblDevTotalAReembolsar;
+	@FXML
+	private Button btnDevConfirmar;
+	@FXML
+	private DatePicker dpDevHistFecha;
+	@FXML
+	private TextField txtDevHistBuscar;
+	@FXML
+	private Button btnDevHistFiltrar;
+	@FXML
+	private Button btnDevHistVerTodas;
+	@FXML
+	private Button btnDevReimprimirComprobante;
+	@FXML
+	private TableView<Devolucion> tblDevolucionesHist;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistFolio;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistFecha;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistVenta;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistCliente;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistTipo;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistTotal;
+	@FXML
+	private TableColumn<Devolucion, String> colDevHistMotivo;
+	@FXML
+	private TextArea txtAreaDevComprobante;
+
+	@FXML
+	private Label lblIaEstadoModelo;
+	@FXML
+	private Button btnIaVerificarConfig;
+	@FXML
+	private Button btnIaResumenVentas;
+	@FXML
+	private Button btnIaReabastecimiento;
+	@FXML
+	private Button btnIaCombos;
+	@FXML
+	private Label lblIaEstadoConsulta;
+	@FXML
+	private Button btnIaLimpiarChat;
+	@FXML
+	private ScrollPane scrollIaChat;
+	@FXML
+	private VBox boxIaMensajes;
+	@FXML
+	private TextField txtIaPregunta;
+	@FXML
+	private Button btnIaEnviar;
+
+	public TabPane getTabPaneDevoluciones() {
+		return tabPaneDevoluciones;
+	}
+
+	public DatePicker getDpDevFecha() {
+		return dpDevFecha;
+	}
+
+	public Button getBtnDevHoy() {
+		return btnDevHoy;
+	}
+
+	public TextField getTxtDevBuscarVenta() {
+		return txtDevBuscarVenta;
+	}
+
+	public Button getBtnDevBuscar() {
+		return btnDevBuscar;
+	}
+
+	public Button getBtnDevVerTodas() {
+		return btnDevVerTodas;
+	}
+
+	public TableView<Venta> getTblDevVentas() {
+		return tblDevVentas;
+	}
+
+	public TableColumn<Venta, String> getColDevVenFolio() {
+		return colDevVenFolio;
+	}
+
+	public TableColumn<Venta, String> getColDevVenFecha() {
+		return colDevVenFecha;
+	}
+
+	public TableColumn<Venta, String> getColDevVenCliente() {
+		return colDevVenCliente;
+	}
+
+	public TableColumn<Venta, String> getColDevVenCanal() {
+		return colDevVenCanal;
+	}
+
+	public TableColumn<Venta, String> getColDevVenTotal() {
+		return colDevVenTotal;
+	}
+
+	public TableColumn<Venta, String> getColDevVenEstado() {
+		return colDevVenEstado;
+	}
+
+	public Label getLblDevVentaSeleccionada() {
+		return lblDevVentaSeleccionada;
+	}
+
+	public CheckBox getChkDevTotal() {
+		return chkDevTotal;
+	}
+
+	public TableView<DetalleDevolucion> getTblDevLineas() {
+		return tblDevLineas;
+	}
+
+	public TableColumn<DetalleDevolucion, String> getColDevLinProducto() {
+		return colDevLinProducto;
+	}
+
+	public TableColumn<DetalleDevolucion, Number> getColDevLinComprado() {
+		return colDevLinComprado;
+	}
+
+	public TableColumn<DetalleDevolucion, Number> getColDevLinYaDev() {
+		return colDevLinYaDev;
+	}
+
+	public TableColumn<DetalleDevolucion, Number> getColDevLinDevolver() {
+		return colDevLinDevolver;
+	}
+
+	public TableColumn<DetalleDevolucion, String> getColDevLinMonto() {
+		return colDevLinMonto;
+	}
+
+	public HBox getBoxDevParcialControles() {
+		return boxDevParcialControles;
+	}
+
+	public TextField getTxtDevCantParcial() {
+		return txtDevCantParcial;
+	}
+
+	public Button getBtnDevAplicarCant() {
+		return btnDevAplicarCant;
+	}
+
+	public Button getBtnDevTodaLinea() {
+		return btnDevTodaLinea;
+	}
+
+	public Button getBtnDevCeroLinea() {
+		return btnDevCeroLinea;
+	}
+
+	public TextField getTxtDevMotivo() {
+		return txtDevMotivo;
+	}
+
+	public Label getLblDevTotalAReembolsar() {
+		return lblDevTotalAReembolsar;
+	}
+
+	public Button getBtnDevConfirmar() {
+		return btnDevConfirmar;
+	}
+
+	public DatePicker getDpDevHistFecha() {
+		return dpDevHistFecha;
+	}
+
+	public TextField getTxtDevHistBuscar() {
+		return txtDevHistBuscar;
+	}
+
+	public Button getBtnDevHistFiltrar() {
+		return btnDevHistFiltrar;
+	}
+
+	public Button getBtnDevHistVerTodas() {
+		return btnDevHistVerTodas;
+	}
+
+	public Button getBtnDevReimprimirComprobante() {
+		return btnDevReimprimirComprobante;
+	}
+
+	public TableView<Devolucion> getTblDevolucionesHist() {
+		return tblDevolucionesHist;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistFolio() {
+		return colDevHistFolio;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistFecha() {
+		return colDevHistFecha;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistVenta() {
+		return colDevHistVenta;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistCliente() {
+		return colDevHistCliente;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistTipo() {
+		return colDevHistTipo;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistTotal() {
+		return colDevHistTotal;
+	}
+
+	public TableColumn<Devolucion, String> getColDevHistMotivo() {
+		return colDevHistMotivo;
+	}
+
+	public TextArea getTxtAreaDevComprobante() {
+		return txtAreaDevComprobante;
+	}
+
+	public Label getLblIaEstadoModelo() {
+		return lblIaEstadoModelo;
+	}
+
+	public Button getBtnIaVerificarConfig() {
+		return btnIaVerificarConfig;
+	}
+
+	public Button getBtnIaResumenVentas() {
+		return btnIaResumenVentas;
+	}
+
+	public Button getBtnIaReabastecimiento() {
+		return btnIaReabastecimiento;
+	}
+
+	public Button getBtnIaCombos() {
+		return btnIaCombos;
+	}
+
+	public Label getLblIaEstadoConsulta() {
+		return lblIaEstadoConsulta;
+	}
+
+	public Button getBtnIaLimpiarChat() {
+		return btnIaLimpiarChat;
+	}
+
+	public ScrollPane getScrollIaChat() {
+		return scrollIaChat;
+	}
+
+	public VBox getBoxIaMensajes() {
+		return boxIaMensajes;
+	}
+
+	public TextField getTxtIaPregunta() {
+		return txtIaPregunta;
+	}
+
+	public Button getBtnIaEnviar() {
+		return btnIaEnviar;
 	}
 }

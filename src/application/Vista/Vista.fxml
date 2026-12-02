@@ -426,10 +426,138 @@
                </children>
             </VBox>
 
-            <VBox fx:id="paneDevoluciones" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneDevoluciones" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
                   <Label styleClass="page-title" text="Gestión de Devoluciones" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 8: consulta de ventas cerradas, devolución total o parcial, reposición automática de stock y comprobante." wrapText="true" />
+                  <Label styleClass="page-desc" text="Consulta ventas cobradas, aplica devoluciones totales o parciales, repone existencias automáticamente en Access y emite el comprobante." wrapText="true" />
+                  <TabPane fx:id="tabPaneDevoluciones" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                     <tabs>
+                        <Tab text="Registrar Devolución">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                       <children>
+                                          <Label text="Fecha:" />
+                                          <DatePicker fx:id="dpDevFecha" prefWidth="145.0" />
+                                          <Button fx:id="btnDevHoy" styleClass="btn-secondary" text="Hoy" />
+                                          <TextField fx:id="txtDevBuscarVenta" prefWidth="230.0" promptText="Buscar por folio o cliente..." />
+                                          <Button fx:id="btnDevBuscar" styleClass="btn-primary" text="Buscar" />
+                                          <Button fx:id="btnDevVerTodas" styleClass="btn-secondary" text="Ver Todas" />
+                                       </children>
+                                    </HBox>
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <Label styleClass="form-title" text="Ventas Elegibles" />
+                                                <TableView fx:id="tblDevVentas" VBox.vgrow="ALWAYS">
+                                                   <columns>
+                                                      <TableColumn fx:id="colDevVenFolio" prefWidth="85.0" text="Folio" />
+                                                      <TableColumn fx:id="colDevVenFecha" prefWidth="125.0" text="Fecha" />
+                                                      <TableColumn fx:id="colDevVenCliente" prefWidth="145.0" text="Cliente" />
+                                                      <TableColumn fx:id="colDevVenCanal" prefWidth="80.0" text="Canal" />
+                                                      <TableColumn fx:id="colDevVenTotal" prefWidth="80.0" text="Total" />
+                                                      <TableColumn fx:id="colDevVenEstado" prefWidth="115.0" text="Estado" />
+                                                   </columns>
+                                                </TableView>
+                                             </children>
+                                          </VBox>
+
+                                          <VBox prefWidth="440.0" spacing="8.0" styleClass="form-panel">
+                                             <children>
+                                                <Label styleClass="form-title" text="Detalle de la Devolución" />
+                                                <Label fx:id="lblDevVentaSeleccionada" styleClass="field-label" text="Selecciona una venta de la tabla" wrapText="true" />
+                                                <HBox alignment="CENTER_LEFT" spacing="12.0">
+                                                   <children>
+                                                      <CheckBox fx:id="chkDevTotal" selected="true" text="Devolución Total (todo lo pendiente)" />
+                                                   </children>
+                                                </HBox>
+                                                <TableView fx:id="tblDevLineas" prefHeight="190.0" VBox.vgrow="ALWAYS">
+                                                   <columns>
+                                                      <TableColumn fx:id="colDevLinProducto" prefWidth="150.0" text="Producto" />
+                                                      <TableColumn fx:id="colDevLinComprado" prefWidth="65.0" text="Comp." />
+                                                      <TableColumn fx:id="colDevLinYaDev" prefWidth="65.0" text="Ya Dev." />
+                                                      <TableColumn fx:id="colDevLinDevolver" prefWidth="65.0" text="Devolver" />
+                                                      <TableColumn fx:id="colDevLinMonto" prefWidth="80.0" text="Monto" />
+                                                   </columns>
+                                                </TableView>
+                                                <HBox fx:id="boxDevParcialControles" alignment="CENTER_LEFT" spacing="8.0">
+                                                   <children>
+                                                      <Label styleClass="field-label" text="Cant. parcial:" />
+                                                      <TextField fx:id="txtDevCantParcial" prefWidth="65.0" promptText="1" />
+                                                      <Button fx:id="btnDevAplicarCant" styleClass="btn-secondary" text="Aplicar" />
+                                                      <Button fx:id="btnDevTodaLinea" styleClass="btn-secondary" text="Todo" />
+                                                      <Button fx:id="btnDevCeroLinea" styleClass="btn-secondary" text="0" />
+                                                   </children>
+                                                </HBox>
+                                                <Label styleClass="field-label" text="Motivo de la devolución *" />
+                                                <TextField fx:id="txtDevMotivo" promptText="Ej. Pizza incorrecta, pedido cancelado, producto dañado..." />
+                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                   <children>
+                                                      <Label styleClass="field-label" text="Total a devolver:" />
+                                                      <Region HBox.hgrow="ALWAYS" />
+                                                      <Label fx:id="lblDevTotalAReembolsar" styleClass="pos-total-label" text="\$0.00" />
+                                                   </children>
+                                                </HBox>
+                                                <Button fx:id="btnDevConfirmar" maxWidth="1.7976931348623157E308" styleClass="btn-danger" text="Confirmar Devolución y Generar Comprobante" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
+
+                        <Tab text="Historial de Devoluciones">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                       <children>
+                                          <Label text="Fecha:" />
+                                          <DatePicker fx:id="dpDevHistFecha" prefWidth="145.0" />
+                                          <TextField fx:id="txtDevHistBuscar" prefWidth="220.0" promptText="Buscar folio DEV, venta o motivo..." />
+                                          <Button fx:id="btnDevHistFiltrar" styleClass="btn-secondary" text="Filtrar" />
+                                          <Button fx:id="btnDevHistVerTodas" styleClass="btn-secondary" text="Ver Todas" />
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnDevReimprimirComprobante" styleClass="btn-primary" text="Ver Comprobante" />
+                                       </children>
+                                    </HBox>
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <TableView fx:id="tblDevolucionesHist" HBox.hgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colDevHistFolio" prefWidth="85.0" text="Folio Dev." />
+                                                <TableColumn fx:id="colDevHistFecha" prefWidth="120.0" text="Fecha" />
+                                                <TableColumn fx:id="colDevHistVenta" prefWidth="85.0" text="Venta" />
+                                                <TableColumn fx:id="colDevHistCliente" prefWidth="135.0" text="Cliente" />
+                                                <TableColumn fx:id="colDevHistTipo" prefWidth="75.0" text="Tipo" />
+                                                <TableColumn fx:id="colDevHistTotal" prefWidth="80.0" text="Total" />
+                                                <TableColumn fx:id="colDevHistMotivo" prefWidth="160.0" text="Motivo" />
+                                             </columns>
+                                          </TableView>
+                                          <VBox prefWidth="330.0" spacing="6.0" styleClass="form-panel">
+                                             <children>
+                                                <Label styleClass="form-title" text="Vista Previa de Comprobante" />
+                                                <TextArea fx:id="txtAreaDevComprobante" editable="false" wrapText="true" VBox.vgrow="ALWAYS" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
+                     </tabs>
+                  </TabPane>
                </children>
             </VBox>
 
@@ -1092,14 +1220,56 @@
             <VBox fx:id="paneReportes" managed="false" spacing="10.0" styleClass="module-card" visible="false">
                <children>
                   <Label styleClass="page-title" text="Reportes JasperReports (.jrxml / PDF)" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Pasos 9 y 10: generación de los 13 reportes obligatorios con filtros, vista previa y exportación PDF." wrapText="true" />
+                  <Label styleClass="page-desc" text="Módulo en desarrollo: generación de reportes administrativos con filtros, vista previa y exportación PDF." wrapText="true" />
                </children>
             </VBox>
 
-            <VBox fx:id="paneIA" managed="false" spacing="10.0" styleClass="module-card" visible="false">
+            <VBox fx:id="paneIA" managed="false" spacing="12.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Asistente Inteligente (IA)" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 8: recomendación inteligente, análisis de ventas o sugerencia de reabastecimiento con datos de Access." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="page-title" text="Asistente Inteligente (IA) — Ferny's Pizza" />
+                              <Label styleClass="page-desc" text="Análisis inteligente de ventas, sugerencias de reabastecimiento, combos recomendados y consultas empresariales con datos reales de Access." wrapText="true" />
+                           </children>
+                        </VBox>
+                        <Label fx:id="lblIaEstadoModelo" styleClass="warning-banner" text="Verificando modelo local..." />
+                        <Button fx:id="btnIaVerificarConfig" styleClass="btn-secondary" text="Verificar / Instalar qwen3:4b-instruct" />
+                     </children>
+                  </HBox>
+
+                  <HBox spacing="10.0">
+                     <children>
+                        <Button fx:id="btnIaResumenVentas" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Resumen Ejecutivo de Ventas" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnIaReabastecimiento" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Reabastecimiento y Demanda" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnIaCombos" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Recomendación de Combos" HBox.hgrow="ALWAYS" />
+                     </children>
+                  </HBox>
+
+                  <VBox spacing="8.0" styleClass="form-panel" VBox.vgrow="ALWAYS">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0">
+                           <children>
+                              <Label styleClass="form-title" text="Conversación con el Asistente IA" HBox.hgrow="ALWAYS" maxWidth="1.7976931348623157E308" />
+                              <Label fx:id="lblIaEstadoConsulta" styleClass="page-desc" text="Listo para consultar" />
+                              <Button fx:id="btnIaLimpiarChat" styleClass="btn-secondary" text="Limpiar chat" />
+                           </children>
+                        </HBox>
+                        <ScrollPane fx:id="scrollIaChat" fitToWidth="true" hbarPolicy="NEVER" styleClass="chat-scroll" VBox.vgrow="ALWAYS">
+                           <content>
+                              <VBox fx:id="boxIaMensajes" spacing="10.0" styleClass="chat-container" />
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <TextField fx:id="txtIaPregunta" promptText="Escribe tu consulta para el asistente (ej. ¿Cuál pizza se vende más? ¿Qué me recomiendas resurtir hoy?)" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="btnIaEnviar" styleClass="btn-primary" text="Enviar" />
+                     </children>
+                  </HBox>
                </children>
             </VBox>
          </children>

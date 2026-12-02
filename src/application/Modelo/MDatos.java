@@ -5,7 +5,9 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MDatos implements GestionDatos<Producto> {
 	private static final String RUTA_BD = "fernys_pizza.accdb";
@@ -211,6 +213,18 @@ public class MDatos implements GestionDatos<Producto> {
 		return lista;
 	}
 
+	public Map<Integer, List<ProductoTamano>> listarMapaTamanosActivos() {
+		Map<Integer, List<ProductoTamano>> mapa = new HashMap<>();
+		ArrayList<String[]> filas = baseDatos.consultar("producto_tamanos",
+				"id_tamano, id_producto, tamano, precio, activo", "activo = true ORDER BY precio");
+		for (String[] f : filas) {
+			ProductoTamano t = new ProductoTamano(parseInt(f[0]), parseInt(f[1]), f[2], parseDouble(f[3]),
+					parseBoolean(f[4]));
+			mapa.computeIfAbsent(t.getIdProducto(), k -> new ArrayList<>()).add(t);
+		}
+		return mapa;
+	}
+
 	public boolean guardarTamano(ProductoTamano tamano) {
 		if (tamano.getId() <= 0) {
 			int id = baseDatos.insertarYObtenerId("producto_tamanos", "id_producto, tamano, precio, activo",
@@ -380,7 +394,7 @@ public class MDatos implements GestionDatos<Producto> {
 				double monto = parseDouble(p[2]);
 				double cambio = parseDouble(p[3]);
 				if (metodo.contains("efectivo")) {
-					ef += Math.max(0.0, monto - cambio);
+					ef += monto;
 				} else if (metodo.contains("tarjeta")) {
 					tar += monto;
 					cantTar++;
@@ -405,10 +419,18 @@ public class MDatos implements GestionDatos<Producto> {
 			}
 		}
 
+		ArrayList<String[]> devs = baseDatos.consultarSql(
+				"SELECT COALESCE(SUM(d.total_devuelto), 0) "
+						+ "FROM devoluciones d INNER JOIN ventas v ON d.id_venta = v.id_venta "
+						+ "WHERE v.id_turno = ? AND v.estado <> ?",
+				turno.getId(), "CANCELADA");
+		double totalDev = devs.isEmpty() ? 0.0 : parseDouble(devs.get(0)[0]);
+
 		turno.setPedidosCobrados(totalPedidos);
 		turno.setPedidosDomicilio(dom);
 		turno.setPedidosLocal(loc);
 		turno.setTotalDescuentos(descuentos);
+		turno.setTotalDevoluciones(totalDev);
 		turno.setVentasEfectivo(ef);
 		turno.setVentasTarjeta(tar);
 		turno.setVentasTransferencia(tra);
@@ -507,12 +529,12 @@ public class MDatos implements GestionDatos<Producto> {
 		StringBuilder sql = new StringBuilder(
 				"SELECT p.id_pago, p.id_venta, v.folio, p.fecha_pago, v.nombre_cliente_pedido, v.canal_venta, p.metodo_pago, p.monto, v.id_turno "
 						+ "FROM pagos_venta p INNER JOIN ventas v ON p.id_venta = v.id_venta "
-						+ "WHERE v.estado <> ? AND p.fecha_pago >= ? AND p.fecha_pago < ? AND p.metodo_pago = ?");
+						+ "WHERE v.estado <> ? AND p.fecha_pago >= ? AND p.fecha_pago < ? AND UPPER(p.metodo_pago) = ?");
 		List<Object> params = new ArrayList<>();
 		params.add("CANCELADA");
 		params.add(inicio);
 		params.add(fin);
-		params.add(metodoFiltro);
+		params.add(metodoFiltro == null ? "" : metodoFiltro.trim().toUpperCase());
 
 		if (idTurno != null && idTurno > 0) {
 			sql.append(" AND v.id_turno = ?");
@@ -856,6 +878,174 @@ public class MDatos implements GestionDatos<Producto> {
 			}
 		}
 		return ok;
+	}
+
+	// ==================== DEVOLUCIONES Y ANALITICA IA ====================
+
+	public List<Venta> listarVentasElegiblesDevolucion(LocalDate fecha, String textoBusqueda) {
+		List<Venta> todas = listarVentas(fecha, textoBusqueda);
+		List<Venta> filtradas = new ArrayList<>();
+		for (Venta v : todas) {
+			if (!"CANCELADA".equalsIgnoreCase(v.getEstado())) {
+				filtradas.add(v);
+			}
+		}
+		return filtradas;
+	}
+
+	public List<DetalleDevolucion> listarLineasParaDevolucion(Venta venta) {
+		List<DetalleDevolucion> lineas = new ArrayList<>();
+		if (venta == null) {
+			return lineas;
+		}
+		List<DetalleVenta> detalles = listarDetallesVenta(venta.getId());
+		double factorNeto = 1.0;
+		if (venta.getSubtotal() > 0.0) {
+			factorNeto = venta.getTotal() / venta.getSubtotal();
+		}
+		for (DetalleVenta d : detalles) {
+			int yaDevuelta = obtenerCantidadYaDevuelta(venta.getId(), d.getIdProducto());
+			int cant = Math.max(1, d.getCantidad());
+			double unitarioEfectivo = (d.getSubtotalLinea() * factorNeto) / cant;
+			int disponible = Math.max(0, d.getCantidad() - yaDevuelta);
+			lineas.add(new DetalleDevolucion(0, 0, d.getIdProducto(), d.getNombreProducto(), d.getCantidad(),
+					yaDevuelta, disponible, unitarioEfectivo, disponible * unitarioEfectivo));
+		}
+		return lineas;
+	}
+
+	private int obtenerCantidadYaDevuelta(int idVenta, int idProducto) {
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT COALESCE(SUM(dd.cantidad_devuelta), 0) "
+						+ "FROM detalle_devoluciones dd INNER JOIN devoluciones d ON dd.id_devolucion = d.id_devolucion "
+						+ "WHERE d.id_venta = ? AND dd.id_producto = ?",
+				idVenta, idProducto);
+		if (filas.isEmpty()) {
+			return 0;
+		}
+		return parseInt(filas.get(0)[0]);
+	}
+
+	public String generarFolioDevolucion() {
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT TOP 1 id_devolucion FROM devoluciones ORDER BY id_devolucion DESC");
+		int siguiente = filas.isEmpty() ? 1 : parseInt(filas.get(0)[0]) + 1;
+		return String.format("DEV-%04d", siguiente);
+	}
+
+	public Devolucion registrarDevolucion(Venta venta, String tipoDevolucion, String motivo,
+			List<DetalleDevolucion> lineas) {
+		if (venta == null || lineas == null || lineas.isEmpty()) {
+			return null;
+		}
+		double totalDevuelto = 0.0;
+		int unidadesADevolver = 0;
+		for (DetalleDevolucion l : lineas) {
+			if (l.getCantidadADevolver() > 0) {
+				unidadesADevolver += l.getCantidadADevolver();
+				totalDevuelto += l.getMontoDevuelto();
+			}
+		}
+		if (unidadesADevolver <= 0) {
+			return null;
+		}
+
+		String folioDev = generarFolioDevolucion();
+		int idUsuario = obtenerIdUsuarioPorDefecto();
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		String motivoFinal = (motivo == null || motivo.trim().isEmpty()) ? "Devolución en mostrador" : motivo.trim();
+		String tipoFinal = (tipoDevolucion == null || tipoDevolucion.trim().isEmpty()) ? "PARCIAL"
+				: tipoDevolucion.trim().toUpperCase();
+
+		int idDev = baseDatos.insertarYObtenerId("devoluciones",
+				"folio_devolucion, id_venta, id_usuario, fecha_devolucion, tipo_devolucion, motivo, total_devuelto",
+				new Object[] { folioDev, venta.getId(), idUsuario, ahora, tipoFinal, motivoFinal, totalDevuelto });
+		if (idDev <= 0) {
+			return null;
+		}
+
+		for (DetalleDevolucion l : lineas) {
+			if (l.getCantidadADevolver() > 0) {
+				baseDatos.insertarYObtenerId("detalle_devoluciones",
+						"id_devolucion, id_producto, cantidad_devuelta, monto_devuelto",
+						new Object[] { idDev, l.getIdProducto(), l.getCantidadADevolver(), l.getMontoDevuelto() });
+				registrarMovimientoInventario(l.getIdProducto(), "DEVOLUCION", l.getCantidadADevolver(),
+						"Devolución " + folioDev + " (" + venta.getFolio() + "): " + motivoFinal);
+			}
+		}
+
+		boolean quedaPendiente = false;
+		for (DetalleDevolucion l : lineas) {
+			if (l.getDisponibleParaDevolver() - l.getCantidadADevolver() > 0) {
+				quedaPendiente = true;
+				break;
+			}
+		}
+		String nuevoEstado = quedaPendiente ? "DEVUELTA_PARCIAL" : "DEVUELTA_TOTAL";
+		baseDatos.ejecutarActualizacion("UPDATE ventas SET estado = ? WHERE id_venta = ?", nuevoEstado, venta.getId());
+		venta.setEstado(nuevoEstado);
+
+		return new Devolucion(idDev, folioDev, venta.getId(), venta.getFolio(), venta.getNombreClientePedido(),
+				idUsuario, ahora.toString(), tipoFinal, motivoFinal, totalDevuelto);
+	}
+
+	public List<Devolucion> listarDevoluciones(LocalDate fecha, String textoBusqueda) {
+		List<Devolucion> lista = new ArrayList<>();
+		StringBuilder sql = new StringBuilder(
+				"SELECT d.id_devolucion, d.folio_devolucion, d.id_venta, v.folio, v.nombre_cliente_pedido, d.id_usuario, d.fecha_devolucion, d.tipo_devolucion, d.motivo, d.total_devuelto "
+						+ "FROM devoluciones d INNER JOIN ventas v ON d.id_venta = v.id_venta WHERE 1 = 1");
+		List<Object> params = new ArrayList<>();
+
+		if (fecha != null) {
+			Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+			Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+			sql.append(" AND d.fecha_devolucion >= ? AND d.fecha_devolucion < ?");
+			params.add(inicio);
+			params.add(fin);
+		}
+		if (textoBusqueda != null && !textoBusqueda.trim().isEmpty()) {
+			String filtro = "%" + textoBusqueda.trim().toLowerCase() + "%";
+			sql.append(" AND (LOWER(d.folio_devolucion) LIKE ? OR LOWER(v.folio) LIKE ? OR LOWER(d.motivo) LIKE ?)");
+			params.add(filtro);
+			params.add(filtro);
+			params.add(filtro);
+		}
+		sql.append(" ORDER BY d.id_devolucion DESC");
+
+		ArrayList<String[]> filas = baseDatos.consultarSql(sql.toString(), params.toArray());
+		for (String[] f : filas) {
+			lista.add(new Devolucion(parseInt(f[0]), f[1], parseInt(f[2]), f[3], f[4], parseInt(f[5]), f[6], f[7],
+					f[8], parseDouble(f[9])));
+		}
+		return lista;
+	}
+
+	public List<DetalleDevolucion> listarDetallesDeDevolucion(int idDevolucion) {
+		List<DetalleDevolucion> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT dd.id_detalle_devolucion, dd.id_devolucion, dd.id_producto, p.nombre, dd.cantidad_devuelta, dd.monto_devuelto "
+						+ "FROM detalle_devoluciones dd INNER JOIN productos p ON dd.id_producto = p.id_producto "
+						+ "WHERE dd.id_devolucion = ? ORDER BY dd.id_detalle_devolucion",
+				idDevolucion);
+		for (String[] f : filas) {
+			int cant = parseInt(f[4]);
+			double monto = parseDouble(f[5]);
+			double unit = cant > 0 ? monto / cant : 0.0;
+			lista.add(new DetalleDevolucion(parseInt(f[0]), parseInt(f[1]), parseInt(f[2]), f[3], cant, 0, cant, unit,
+					monto));
+		}
+		return lista;
+	}
+
+	public List<String[]> obtenerTopProductosVendidos(int limite) {
+		List<String[]> lista = baseDatos.consultarSql(
+				"SELECT TOP " + Math.max(1, limite)
+						+ " p.nombre, SUM(dv.cantidad) AS unidades, SUM(dv.subtotal_linea) AS monto "
+						+ "FROM (detalle_ventas dv INNER JOIN ventas v ON dv.id_venta = v.id_venta) "
+						+ "INNER JOIN productos p ON dv.id_producto = p.id_producto "
+						+ "WHERE v.estado <> ? GROUP BY p.nombre ORDER BY SUM(dv.cantidad) DESC",
+				"CANCELADA");
+		return lista;
 	}
 
 	// ==================== UTILIDADES PRIVADAS ====================

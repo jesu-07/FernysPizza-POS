@@ -22,6 +22,7 @@ public class TurnoCorte extends EntidadBase {
 	private int cantidadTarjeta;
 	private int cantidadTransferencia;
 	private double totalDescuentos;
+	private double totalDevoluciones;
 
 	public TurnoCorte() {
 		super();
@@ -206,12 +207,20 @@ public class TurnoCorte extends EntidadBase {
 		this.totalDescuentos = totalDescuentos;
 	}
 
+	public double getTotalDevoluciones() {
+		return totalDevoluciones;
+	}
+
+	public void setTotalDevoluciones(double totalDevoluciones) {
+		this.totalDevoluciones = totalDevoluciones;
+	}
+
 	public double getTotalVendido() {
-		return ventasEfectivo + ventasTarjeta + ventasTransferencia;
+		return Math.max(0.0, (ventasEfectivo + ventasTarjeta + ventasTransferencia) - totalDevoluciones);
 	}
 
 	public double getEfectivoEnCajaAntesGastos() {
-		return fondoInicial + ventasEfectivo;
+		return Math.max(0.0, (fondoInicial + ventasEfectivo) - totalDevoluciones);
 	}
 
 	public double getEfectivoEsperadoNeto() {

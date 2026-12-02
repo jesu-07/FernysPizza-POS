@@ -4,7 +4,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 
 public class BaseDatos {
@@ -99,9 +101,7 @@ public class BaseDatos {
 		}
 		String instruccion = "INSERT INTO " + tabla + " (" + campos + ") VALUES (" + marcadores.toString() + ")";
 		try (PreparedStatement ps = conexion.prepareStatement(instruccion, Statement.RETURN_GENERATED_KEYS)) {
-			for (int i = 0; i < valores.length; i++) {
-				ps.setObject(i + 1, valores[i]);
-			}
+			asignarParametros(ps, valores);
 			ps.executeUpdate();
 			try (ResultSet rs = ps.getGeneratedKeys()) {
 				if (rs.next()) {
@@ -119,9 +119,7 @@ public class BaseDatos {
 			return false;
 		}
 		try (PreparedStatement ps = conexion.prepareStatement(instruccion)) {
-			for (int i = 0; i < parametros.length; i++) {
-				ps.setObject(i + 1, parametros[i]);
-			}
+			asignarParametros(ps, parametros);
 			ps.executeUpdate();
 			return true;
 		} catch (Exception e) {
@@ -136,9 +134,7 @@ public class BaseDatos {
 			return resultados;
 		}
 		try (PreparedStatement ps = conexion.prepareStatement(instruccion)) {
-			for (int i = 0; i < parametros.length; i++) {
-				ps.setObject(i + 1, parametros[i]);
-			}
+			asignarParametros(ps, parametros);
 			try (ResultSet rs = ps.executeQuery()) {
 				int numColumnas = rs.getMetaData().getColumnCount();
 				while (rs.next()) {
@@ -153,6 +149,19 @@ public class BaseDatos {
 			System.err.println("Error al consultar SQL: " + e.getMessage());
 		}
 		return resultados;
+	}
+
+	private void asignarParametros(PreparedStatement ps, Object[] parametros) throws SQLException {
+		if (parametros == null) {
+			return;
+		}
+		for (int i = 0; i < parametros.length; i++) {
+			if (parametros[i] == null) {
+				ps.setNull(i + 1, Types.NULL);
+			} else {
+				ps.setObject(i + 1, parametros[i]);
+			}
+		}
 	}
 
 	public void eliminar(String tabla, String campo, String valor) {
