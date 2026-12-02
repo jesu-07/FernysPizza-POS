@@ -29,6 +29,9 @@ import application.Modelo.ServicioIA;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
 import application.Modelo.Venta;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -43,6 +46,7 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.Separator;
 import javafx.scene.control.Spinner;
@@ -59,6 +63,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
+import javafx.util.Duration;
 
 public class CPrincipal {
 	private final CVista vista;
@@ -2698,12 +2703,19 @@ public class CPrincipal {
 		}
 		agregarBurbujaChat(true, "Tú", mensajeUsuario);
 
+		HBox filaPensando = crearIndicadorPensandoIA();
+		vista.getBoxIaMensajes().getChildren().add(filaPensando);
+		desplazarChatAlFinal();
+
+		Timeline animacionPensando = iniciarAnimacionPensando(filaPensando);
+
 		vista.getBtnIaResumenVentas().setDisable(true);
 		vista.getBtnIaReabastecimiento().setDisable(true);
 		vista.getBtnIaCombos().setDisable(true);
 		vista.getBtnIaEnviar().setDisable(true);
 		vista.getBtnIaLimpiarChat().setDisable(true);
-		vista.getLblIaEstadoConsulta().setText("Analizando datos de Ferny's Pizza...");
+		vista.getTxtIaPregunta().setDisable(true);
+		vista.getLblIaEstadoConsulta().setText("Mensaje enviado — Pensando respuesta...");
 
 		Thread hilo = new Thread(() -> {
 			ServicioIA.RespuestaIA resp;
@@ -2718,17 +2730,69 @@ public class CPrincipal {
 			}
 
 			Platform.runLater(() -> {
+				animacionPensando.stop();
+				vista.getBoxIaMensajes().getChildren().remove(filaPensando);
 				vista.getBtnIaResumenVentas().setDisable(false);
 				vista.getBtnIaReabastecimiento().setDisable(false);
 				vista.getBtnIaCombos().setDisable(false);
 				vista.getBtnIaEnviar().setDisable(false);
 				vista.getBtnIaLimpiarChat().setDisable(false);
+				vista.getTxtIaPregunta().setDisable(false);
 				vista.getLblIaEstadoConsulta().setText("Respondido por: " + resp.getOrigen());
 				agregarBurbujaChat(false, "Asistente Ferny's (" + resp.getOrigen() + ")", resp.getContenido());
+				vista.getTxtIaPregunta().requestFocus();
 			});
 		});
 		hilo.setDaemon(true);
 		hilo.start();
+	}
+
+	private HBox crearIndicadorPensandoIA() {
+		Label lblAutor = new Label("Asistente Ferny's");
+		lblAutor.getStyleClass().add("chat-author-bot");
+
+		ProgressIndicator spinner = new ProgressIndicator();
+		spinner.setPrefSize(18, 18);
+		spinner.setMaxSize(18, 18);
+		spinner.getStyleClass().add("chat-thinking-spinner");
+
+		Label lblPensando = new Label("Pensando respuesta...");
+		lblPensando.getStyleClass().add("chat-thinking-text");
+
+		HBox contenido = new HBox(8.0, spinner, lblPensando);
+		contenido.setAlignment(Pos.CENTER_LEFT);
+
+		VBox burbuja = new VBox(4.0, lblAutor, contenido);
+		burbuja.setMaxWidth(360);
+		burbuja.getStyleClass().add("chat-bubble-bot");
+
+		HBox fila = new HBox(burbuja);
+		fila.setFillHeight(false);
+		fila.setAlignment(Pos.CENTER_LEFT);
+		HBox.setMargin(burbuja, new Insets(2, 0, 2, 0));
+		fila.setUserData(lblPensando);
+		return fila;
+	}
+
+	private Timeline iniciarAnimacionPensando(HBox filaPensando) {
+		Label lblPensando = (Label) filaPensando.getUserData();
+		final int[] paso = { 0 };
+		Timeline timeline = new Timeline(new KeyFrame(Duration.millis(420), e -> {
+			paso[0] = (paso[0] + 1) % 4;
+			String puntos = ".".repeat(paso[0]);
+			lblPensando.setText("Pensando respuesta" + puntos);
+		}));
+		timeline.setCycleCount(Animation.INDEFINITE);
+		timeline.play();
+		return timeline;
+	}
+
+	private void desplazarChatAlFinal() {
+		Platform.runLater(() -> {
+			vista.getBoxIaMensajes().applyCss();
+			vista.getBoxIaMensajes().layout();
+			vista.getScrollIaChat().setVvalue(1.0);
+		});
 	}
 
 	private void agregarBurbujaChat(boolean esUsuario, String autor, String texto) {
@@ -2750,11 +2814,7 @@ public class CPrincipal {
 		HBox.setMargin(burbuja, new Insets(2, 0, 2, 0));
 
 		vista.getBoxIaMensajes().getChildren().add(fila);
-		Platform.runLater(() -> {
-			vista.getBoxIaMensajes().applyCss();
-			vista.getBoxIaMensajes().layout();
-			vista.getScrollIaChat().setVvalue(1.0);
-		});
+		desplazarChatAlFinal();
 	}
 
 	// ==================== UTILIDADES ====================
