@@ -61,6 +61,20 @@ public class ExtraCatalogo extends EntidadBase {
 		this.precioJumbo = precioJumbo;
 	}
 
+	public double getPrecioPorTamano(String tamano) {
+		if (tamano == null) {
+			return precioGrande;
+		}
+		String t = tamano.trim().toLowerCase();
+		if (t.contains("jumbo")) {
+			return precioJumbo;
+		}
+		if (t.contains("familiar")) {
+			return precioFamiliar;
+		}
+		return precioGrande;
+	}
+
 	@Override
 	public String getResumen() {
 		return String.format("%s (%s) — G:$%.2f F:$%.2f J:$%.2f", nombre, tipo, precioGrande, precioFamiliar,

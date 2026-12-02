@@ -649,6 +649,215 @@ public class MDatos implements GestionDatos<Producto> {
 		return lista;
 	}
 
+	// ==================== VENTAS Y CLIENTES ====================
+
+	public Cliente buscarClientePorTelefono(String telefono) {
+		if (telefono == null || telefono.trim().isEmpty()) {
+			return null;
+		}
+		String tel = telefono.trim();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT TOP 1 id_cliente, nombre, telefono, email, direccion, activo FROM clientes WHERE telefono = ? ORDER BY id_cliente DESC",
+				tel);
+		if (!filas.isEmpty()) {
+			String[] f = filas.get(0);
+			return new Cliente(parseInt(f[0]), f[1], f[2], f[3], f[4], parseBoolean(f[5]));
+		}
+		ArrayList<String[]> ventasPrev = baseDatos.consultarSql(
+				"SELECT TOP 1 nombre_cliente_pedido, telefono_cliente, direccion_entrega FROM ventas WHERE telefono_cliente = ? ORDER BY id_venta DESC",
+				tel);
+		if (!ventasPrev.isEmpty()) {
+			String[] v = ventasPrev.get(0);
+			return new Cliente(0, v[0], v[1], "", v[2], true);
+		}
+		return null;
+	}
+
+	public List<Cliente> buscarClientesPorPrefijo(String prefijo) {
+		List<Cliente> lista = new ArrayList<>();
+		if (prefijo == null || prefijo.trim().length() < 2) {
+			return lista;
+		}
+		String patron = prefijo.trim() + "%";
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT TOP 8 id_cliente, nombre, telefono, email, direccion, activo FROM clientes WHERE activo = true AND telefono LIKE ? ORDER BY nombre",
+				patron);
+		for (String[] f : filas) {
+			lista.add(new Cliente(parseInt(f[0]), f[1], f[2], f[3], f[4], parseBoolean(f[5])));
+		}
+		return lista;
+	}
+
+	public int obtenerOCrearCliente(String nombre, String telefono, String direccion) {
+		String nom = (nombre == null || nombre.trim().isEmpty()) ? "Cliente Mostrador" : nombre.trim();
+		String tel = telefono == null ? "" : telefono.trim();
+		String dir = direccion == null ? "" : direccion.trim();
+
+		if (!tel.isEmpty()) {
+			ArrayList<String[]> existentes = baseDatos.consultarSql(
+					"SELECT TOP 1 id_cliente FROM clientes WHERE telefono = ? ORDER BY id_cliente DESC", tel);
+			if (!existentes.isEmpty()) {
+				int idExistente = parseInt(existentes.get(0)[0]);
+				baseDatos.ejecutarActualizacion(
+						"UPDATE clientes SET nombre = ?, direccion = ? WHERE id_cliente = ?", nom, dir, idExistente);
+				return idExistente;
+			}
+		} else {
+			ArrayList<String[]> mostrador = baseDatos.consultarSql(
+					"SELECT TOP 1 id_cliente FROM clientes WHERE nombre = ? ORDER BY id_cliente", "Cliente Mostrador");
+			if (!mostrador.isEmpty()) {
+				return parseInt(mostrador.get(0)[0]);
+			}
+		}
+
+		return baseDatos.insertarYObtenerId("clientes", "nombre, telefono, email, direccion, activo, fecha_registro",
+				new Object[] { nom, tel, "", dir, true, Timestamp.valueOf(LocalDateTime.now()) });
+	}
+
+	public String generarSiguienteFolio() {
+		ArrayList<String[]> filas = baseDatos.consultarSql("SELECT TOP 1 id_venta FROM ventas ORDER BY id_venta DESC");
+		int siguiente = filas.isEmpty() ? 1 : parseInt(filas.get(0)[0]) + 1;
+		return String.format("FP-%04d", siguiente);
+	}
+
+	public int registrarVenta(Venta venta, List<DetalleVenta> detalles, List<PagoVenta> pagos) {
+		if (venta == null || detalles == null || detalles.isEmpty() || pagos == null || pagos.isEmpty()) {
+			return -1;
+		}
+		int idUsuario = obtenerIdUsuarioPorDefecto();
+		int idCliente = obtenerOCrearCliente(venta.getNombreClientePedido(), venta.getTelefonoCliente(),
+				venta.getDireccionEntrega());
+		if (idCliente <= 0) {
+			return -1;
+		}
+		String folio = generarSiguienteFolio();
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		Integer idRepartidor = venta.getIdRepartidor() > 0 ? venta.getIdRepartidor() : null;
+
+		int idVenta = baseDatos.insertarYObtenerId("ventas",
+				"folio, id_usuario, id_cliente, fecha_venta, subtotal, descuento, impuesto, total, metodo_pago, estado, id_turno, canal_venta, modalidad_local, nombre_cliente_pedido, telefono_cliente, direccion_entrega, id_repartidor, ticket_impreso",
+				new Object[] { folio, idUsuario, idCliente, ahora, venta.getSubtotal(), venta.getDescuento(),
+						venta.getImpuesto(), venta.getTotal(), venta.getMetodoPago(), "PAGADA", venta.getIdTurno(),
+						venta.getCanalVenta(), venta.getModalidadLocal(), venta.getNombreClientePedido(),
+						venta.getTelefonoCliente(), venta.getDireccionEntrega(), idRepartidor,
+						venta.isTicketImpreso() });
+
+		if (idVenta <= 0) {
+			return -1;
+		}
+		venta.setId(idVenta);
+		venta.setFolio(folio);
+		venta.setIdUsuario(idUsuario);
+		venta.setIdCliente(idCliente);
+		venta.setFechaVenta(ahora.toString());
+		venta.setEstado("PAGADA");
+
+		for (DetalleVenta d : detalles) {
+			baseDatos.insertarYObtenerId("detalle_ventas",
+					"id_venta, id_producto, cantidad, precio_unitario, descuento_linea, subtotal_linea, tamano, extras_descripcion, monto_extras, notas_cocina",
+					new Object[] { idVenta, d.getIdProducto(), d.getCantidad(), d.getPrecioUnitario(),
+							d.getDescuentoLinea(), d.getSubtotalLinea(), d.getTamano(), d.getExtrasDescripcion(),
+							d.getMontoExtras(), d.getNotasCocina() });
+			registrarMovimientoInventario(d.getIdProducto(), "VENTA", d.getCantidad(), "Venta " + folio);
+		}
+
+		for (PagoVenta p : pagos) {
+			if (p.getMonto() > 0 || p.getMontoRecibido() > 0) {
+				baseDatos.insertarYObtenerId("pagos_venta",
+						"id_venta, metodo_pago, monto, monto_recibido, cambio, fecha_pago",
+						new Object[] { idVenta, p.getMetodoPago(), p.getMonto(), p.getMontoRecibido(), p.getCambio(),
+								ahora });
+			}
+		}
+
+		return idVenta;
+	}
+
+	public List<Venta> listarVentas(LocalDate fecha, String textoBusqueda) {
+		List<Venta> lista = new ArrayList<>();
+		StringBuilder sql = new StringBuilder(
+				"SELECT id_venta, folio, id_usuario, id_cliente, fecha_venta, subtotal, descuento, impuesto, total, metodo_pago, estado, id_turno, canal_venta, modalidad_local, nombre_cliente_pedido, telefono_cliente, direccion_entrega, id_repartidor, ticket_impreso "
+						+ "FROM ventas WHERE 1 = 1");
+		List<Object> params = new ArrayList<>();
+
+		if (fecha != null) {
+			Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+			Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+			sql.append(" AND fecha_venta >= ? AND fecha_venta < ?");
+			params.add(inicio);
+			params.add(fin);
+		}
+		if (textoBusqueda != null && !textoBusqueda.trim().isEmpty()) {
+			String filtro = "%" + textoBusqueda.trim().toLowerCase() + "%";
+			sql.append(" AND (LOWER(folio) LIKE ? OR LOWER(nombre_cliente_pedido) LIKE ? OR LOWER(telefono_cliente) LIKE ?)");
+			params.add(filtro);
+			params.add(filtro);
+			params.add(filtro);
+		}
+		sql.append(" ORDER BY id_venta DESC");
+
+		ArrayList<String[]> filas = baseDatos.consultarSql(sql.toString(), params.toArray());
+		for (String[] f : filas) {
+			lista.add(new Venta(parseInt(f[0]), f[1], parseInt(f[2]), parseInt(f[3]), f[4], parseDouble(f[5]),
+					parseDouble(f[6]), parseDouble(f[7]), parseDouble(f[8]), f[9], f[10], parseInt(f[11]), f[12],
+					f[13], f[14], f[15], f[16], parseInt(f[17]), parseBoolean(f[18])));
+		}
+		return lista;
+	}
+
+	public List<DetalleVenta> listarDetallesVenta(int idVenta) {
+		List<DetalleVenta> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT d.id_detalle, d.id_venta, d.id_producto, p.nombre, d.cantidad, d.precio_unitario, d.descuento_linea, d.subtotal_linea, d.tamano, d.extras_descripcion, d.monto_extras, d.notas_cocina "
+						+ "FROM detalle_ventas d INNER JOIN productos p ON d.id_producto = p.id_producto WHERE d.id_venta = ? ORDER BY d.id_detalle",
+				idVenta);
+		for (String[] f : filas) {
+			lista.add(new DetalleVenta(parseInt(f[0]), parseInt(f[1]), parseInt(f[2]), f[3], parseInt(f[4]),
+					parseDouble(f[5]), parseDouble(f[6]), parseDouble(f[7]), f[8], f[9], parseDouble(f[10]), f[11]));
+		}
+		return lista;
+	}
+
+	public List<PagoVenta> listarPagosVenta(int idVenta) {
+		List<PagoVenta> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT id_pago, id_venta, metodo_pago, monto, monto_recibido, cambio, fecha_pago FROM pagos_venta WHERE id_venta = ? ORDER BY id_pago",
+				idVenta);
+		for (String[] f : filas) {
+			lista.add(new PagoVenta(parseInt(f[0]), parseInt(f[1]), f[2], parseDouble(f[3]), parseDouble(f[4]),
+					parseDouble(f[5]), f[6]));
+		}
+		return lista;
+	}
+
+	public boolean marcarTicketImpreso(int idVenta, boolean impreso) {
+		return baseDatos.ejecutarActualizacion("UPDATE ventas SET ticket_impreso = ? WHERE id_venta = ?", impreso,
+				idVenta);
+	}
+
+	public boolean cancelarVenta(int idVenta, String motivo) {
+		if (idVenta <= 0) {
+			return false;
+		}
+		ArrayList<String[]> filas = baseDatos.consultarSql("SELECT folio, estado FROM ventas WHERE id_venta = ?",
+				idVenta);
+		if (filas.isEmpty() || "CANCELADA".equalsIgnoreCase(filas.get(0)[1])) {
+			return false;
+		}
+		String folio = filas.get(0)[0];
+		boolean ok = baseDatos.ejecutarActualizacion("UPDATE ventas SET estado = ? WHERE id_venta = ?", "CANCELADA",
+				idVenta);
+		if (ok) {
+			List<DetalleVenta> detalles = listarDetallesVenta(idVenta);
+			String razon = (motivo == null || motivo.trim().isEmpty()) ? "Cancelación" : motivo.trim();
+			for (DetalleVenta d : detalles) {
+				registrarMovimientoInventario(d.getIdProducto(), "DEVOLUCION", d.getCantidad(),
+						"Cancelación " + folio + ": " + razon);
+			}
+		}
+		return ok;
+	}
+
 	// ==================== UTILIDADES PRIVADAS ====================
 
 	private Producto mapearProducto(String[] f) {

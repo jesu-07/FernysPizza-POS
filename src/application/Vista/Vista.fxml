@@ -16,6 +16,7 @@
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -129,15 +130,209 @@
 
             <VBox fx:id="paneDomicilio" managed="false" spacing="10.0" styleClass="module-card" visible="false">
                <children>
-                  <Label styleClass="page-title" text="Pedidos a Domicilio" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 7: captura de teléfono con autocompletado, domicilio, repartidor, wizard de pizzas/extras, pago dividido y ticket." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <Label styleClass="page-title" text="Pedidos a Domicilio" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <CheckBox fx:id="chkDomTicketImpreso" selected="true" text="Marcar ticket impreso al cobrar" />
+                     </children>
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="form-card">
+                     <children>
+                        <VBox spacing="3.0" prefWidth="150.0">
+                           <children>
+                              <Label styleClass="field-label" text="Teléfono" />
+                              <HBox spacing="4.0">
+                                 <children>
+                                    <TextField fx:id="txtDomTelefono" promptText="10 dígitos" HBox.hgrow="ALWAYS" />
+                                    <Button fx:id="btnDomBuscarCliente" styleClass="btn-secondary" text="Buscar" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" prefWidth="180.0">
+                           <children>
+                              <Label styleClass="field-label" text="Nombre del cliente" />
+                              <TextField fx:id="txtDomNombre" promptText="Nombre completo" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label styleClass="field-label" text="Dirección y referencias" />
+                              <TextField fx:id="txtDomDireccion" promptText="Calle, número, colonia y referencias" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" prefWidth="170.0">
+                           <children>
+                              <Label styleClass="field-label" text="Repartidor" />
+                              <ComboBox fx:id="cmbDomRepartidor" maxWidth="1.7976931348623157E308" promptText="Asignar..." />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <Label fx:id="lblDomClienteSugerencia" styleClass="page-desc" text="Ingresa un teléfono para autocompletar clientes frecuentes." />
+                  <VBox fx:id="boxDomicilioWorkspace" VBox.vgrow="ALWAYS">
+                     <children>
+                        <TabPane fx:id="tabPaneVentas" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                           <tabs>
+                              <Tab text="Nuevo Pedido">
+                                 <content>
+                                    <HBox spacing="14.0">
+                                       <padding>
+                                          <Insets top="10.0" />
+                                       </padding>
+                                       <children>
+                                          <VBox spacing="8.0" HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                   <children>
+                                                      <TextField fx:id="txtPosBuscar" prefWidth="220.0" promptText="Buscar pizza, boneless, bebida..." HBox.hgrow="ALWAYS" />
+                                                      <ComboBox fx:id="cmbPosCategoria" prefWidth="180.0" />
+                                                      <Button fx:id="btnPosLimpiarFiltro" styleClass="btn-secondary" text="Limpiar" />
+                                                   </children>
+                                                </HBox>
+                                                <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS">
+                                                   <content>
+                                                      <FlowPane fx:id="flowPosCatalogo" hgap="10.0" vgap="10.0">
+                                                         <padding>
+                                                            <Insets bottom="8.0" left="4.0" right="4.0" top="4.0" />
+                                                         </padding>
+                                                      </FlowPane>
+                                                   </content>
+                                                </ScrollPane>
+                                             </children>
+                                          </VBox>
+                                          <VBox prefWidth="445.0" spacing="8.0" styleClass="form-card">
+                                             <children>
+                                                <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                                   <children>
+                                                      <Label styleClass="section-subtitle" text="Carrito del Pedido" />
+                                                      <Region HBox.hgrow="ALWAYS" />
+                                                      <Button fx:id="btnCarMas" styleClass="btn-secondary" text="+" />
+                                                      <Button fx:id="btnCarMenos" styleClass="btn-secondary" text="-" />
+                                                      <Button fx:id="btnCarQuitar" styleClass="btn-secondary" text="Quitar" />
+                                                      <Button fx:id="btnCarVaciar" styleClass="btn-danger" text="Vaciar" />
+                                                   </children>
+                                                </HBox>
+                                                <TableView fx:id="tblPosCarrito" prefHeight="190.0" VBox.vgrow="ALWAYS">
+                                                   <columns>
+                                                      <TableColumn fx:id="colCarProducto" prefWidth="155.0" text="Producto" />
+                                                      <TableColumn fx:id="colCarTamano" prefWidth="125.0" text="Detalle / Extras" />
+                                                      <TableColumn fx:id="colCarCant" prefWidth="48.0" text="Cant" />
+                                                      <TableColumn fx:id="colCarSubtotal" prefWidth="82.0" text="Subtotal" />
+                                                   </columns>
+                                                </TableView>
+                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                   <children>
+                                                      <Label styleClass="field-label" text="Descuento ($):" />
+                                                      <TextField fx:id="txtPosDescuento" prefWidth="80.0" text="0" />
+                                                      <CheckBox fx:id="chkPosAplicarIva" selected="true" text="IVA (16%)" />
+                                                      <Region HBox.hgrow="ALWAYS" />
+                                                      <Label fx:id="lblPosSubtotal" text="Sub: $0.00" />
+                                                      <Label fx:id="lblPosIva" text="IVA: $0.00" />
+                                                   </children>
+                                                </HBox>
+                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                   <children>
+                                                      <Label styleClass="section-subtitle" text="TOTAL A PAGAR:" />
+                                                      <Region HBox.hgrow="ALWAYS" />
+                                                      <Label fx:id="lblPosTotal" styleClass="pos-total-label" text="\$0.00" />
+                                                   </children>
+                                                </HBox>
+                                                <Separator />
+                                                <Label styleClass="field-label" text="Pago dividido (combina métodos)" />
+                                                <HBox spacing="8.0">
+                                                   <children>
+                                                      <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                         <children>
+                                                            <Label styleClass="field-label" text="Efectivo ($)" />
+                                                            <TextField fx:id="txtPosPagoEfectivo" promptText="0.00" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                         <children>
+                                                            <Label styleClass="field-label" text="Tarjeta ($)" />
+                                                            <TextField fx:id="txtPosPagoTarjeta" promptText="0.00" />
+                                                         </children>
+                                                      </VBox>
+                                                      <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                                                         <children>
+                                                            <Label styleClass="field-label" text="Transfer. ($)" />
+                                                            <TextField fx:id="txtPosPagoTransfer" promptText="0.00" />
+                                                         </children>
+                                                      </VBox>
+                                                   </children>
+                                                </HBox>
+                                                <Label fx:id="lblPosCambio" styleClass="field-label" text="Ingresa el monto recibido para cobrar." />
+                                                <Button fx:id="btnPosConfirmarVenta" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Cobrar y Generar Ticket" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </content>
+                              </Tab>
+                              <Tab text="Historial de Ventas">
+                                 <content>
+                                    <VBox spacing="10.0">
+                                       <padding>
+                                          <Insets top="10.0" />
+                                       </padding>
+                                       <children>
+                                          <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                             <children>
+                                                <DatePicker fx:id="dpVenFecha" prefWidth="145.0" />
+                                                <Button fx:id="btnVenHoy" styleClass="btn-secondary" text="Hoy" />
+                                                <TextField fx:id="txtVenBuscar" prefWidth="210.0" promptText="Buscar folio, cliente o teléfono..." />
+                                                <Button fx:id="btnVenFiltrar" styleClass="btn-secondary" text="Filtrar" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Button fx:id="btnVenVerTicket" styleClass="btn-primary" text="Ver Ticket" />
+                                                <Button fx:id="btnVenCancelar" styleClass="btn-danger" text="Cancelar Pedido" />
+                                             </children>
+                                          </HBox>
+                                          <TableView fx:id="tblVentasHistorial" VBox.vgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colVenFolio" prefWidth="85.0" text="Folio" />
+                                                <TableColumn fx:id="colVenFecha" prefWidth="135.0" text="Fecha" />
+                                                <TableColumn fx:id="colVenCanal" prefWidth="95.0" text="Canal" />
+                                                <TableColumn fx:id="colVenCliente" prefWidth="195.0" text="Cliente / Mesa" />
+                                                <TableColumn fx:id="colVenMetodo" prefWidth="120.0" text="Método Pago" />
+                                                <TableColumn fx:id="colVenTotal" prefWidth="95.0" text="Total" />
+                                                <TableColumn fx:id="colVenEstado" prefWidth="95.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+                                       </children>
+                                    </VBox>
+                                 </content>
+                              </Tab>
+                           </tabs>
+                        </TabPane>
+                     </children>
+                  </VBox>
                </children>
             </VBox>
 
             <VBox fx:id="paneLocal" managed="false" spacing="10.0" styleClass="module-card" visible="false">
                <children>
                   <Label styleClass="page-title" text="Pedidos en Local" />
-                  <Label styleClass="page-desc" text="Módulo reservado para Paso 7: atención en mesa o para llevar, carrito, impuestos, descuentos, pago dividido y ticket." wrapText="true" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="form-card">
+                     <children>
+                        <VBox spacing="3.0" prefWidth="260.0">
+                           <children>
+                              <Label styleClass="field-label" text="Cliente o Mesa" />
+                              <TextField fx:id="txtLocNombreMesa" promptText="Ej. Mesa 3 o Nombre del cliente" />
+                           </children>
+                        </VBox>
+                        <VBox spacing="3.0" prefWidth="200.0">
+                           <children>
+                              <Label styleClass="field-label" text="Modalidad" />
+                              <ComboBox fx:id="cmbLocModalidad" maxWidth="1.7976931348623157E308" />
+                           </children>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Label styleClass="page-desc" text="Selecciona productos del catálogo para armar el pedido." />
+                     </children>
+                  </HBox>
+                  <VBox fx:id="boxLocalWorkspace" VBox.vgrow="ALWAYS" />
                </children>
             </VBox>
 

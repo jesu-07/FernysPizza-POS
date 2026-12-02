@@ -250,3 +250,51 @@
 .stock-agotado-row {
 	-fx-background-color: #FDECEC;
 }
+
+.product-tile {
+	-fx-background-color: #FFFFFF;
+	-fx-border-color: #E4DDD3;
+	-fx-border-radius: 10;
+	-fx-background-radius: 10;
+	-fx-padding: 10;
+	-fx-cursor: hand;
+}
+
+.product-tile:hover {
+	-fx-border-color: #C84B31;
+	-fx-background-color: #FFF9F5;
+}
+
+.product-tile-disabled {
+	-fx-background-color: #F5F2EE;
+	-fx-border-color: #E0D9D0;
+	-fx-border-radius: 10;
+	-fx-background-radius: 10;
+	-fx-padding: 10;
+	-fx-opacity: 0.65;
+}
+
+.pos-total-label {
+	-fx-text-fill: #C84B31;
+	-fx-font-size: 20px;
+	-fx-font-weight: bold;
+}
+
+.chip-btn {
+	-fx-background-color: #ECE5DC;
+	-fx-text-fill: #231F20;
+	-fx-background-radius: 14;
+	-fx-padding: 4 10 4 10;
+	-fx-font-size: 11px;
+	-fx-cursor: hand;
+}
+
+.chip-btn-active {
+	-fx-background-color: #C84B31;
+	-fx-text-fill: #FFFFFF;
+	-fx-background-radius: 14;
+	-fx-padding: 4 10 4 10;
+	-fx-font-size: 11px;
+	-fx-font-weight: bold;
+	-fx-cursor: hand;
+}

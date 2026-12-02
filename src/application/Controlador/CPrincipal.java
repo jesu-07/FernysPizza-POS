@@ -6,29 +6,52 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import application.Modelo.Categoria;
+import application.Modelo.Cliente;
+import application.Modelo.DetalleVenta;
 import application.Modelo.ExtraCatalogo;
 import application.Modelo.MDatos;
 import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
+import application.Modelo.PagoVenta;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
 import application.Modelo.Repartidor;
 import application.Modelo.Subcategoria;
 import application.Modelo.TurnoCorte;
+import application.Modelo.Venta;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.Separator;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
@@ -66,6 +89,14 @@ public class CPrincipal {
 	private final ObservableList<MovimientoInventario> listaMovimientosInventario = FXCollections.observableArrayList();
 	private Producto productoInventarioSeleccionado;
 
+	private final ObservableList<DetalleVenta> listaCarrito = FXCollections.observableArrayList();
+	private final ObservableList<Venta> listaHistorialVentas = FXCollections.observableArrayList();
+	private String canalVentaActual = "Domicilio";
+	private double posSubtotal = 0.0;
+	private double posDescuento = 0.0;
+	private double posIva = 0.0;
+	private double posTotal = 0.0;
+
 	public CPrincipal(CVista vista, MDatos datos) {
 		this.vista = vista;
 		this.datos = datos;
@@ -73,6 +104,7 @@ public class CPrincipal {
 		actualizarEstadoInicial();
 		inicializarModuloProductos();
 		inicializarModuloInventario();
+		inicializarModuloVentas();
 		inicializarModuloTurnosYCortes();
 		inicializarModuloCotejo();
 		sincronizarEstadoTurno();
@@ -116,7 +148,11 @@ public class CPrincipal {
 				botonesNav[i].getStyleClass().add(activo ? "nav-btn-active" : "nav-btn");
 			}
 		}
-		if (indiceActivo == 3) {
+		if (indiceActivo == 1) {
+			activarCanalVenta("Domicilio");
+		} else if (indiceActivo == 2) {
+			activarCanalVenta("Local");
+		} else if (indiceActivo == 3) {
 			cargarTurnosCotejo();
 			cargarCotejo();
 		} else if (indiceActivo == 6) {
@@ -1513,6 +1549,735 @@ public class CPrincipal {
 			return "AGOTADO";
 		}
 		return p.isStockBajo() ? "STOCK BAJO" : "OK";
+	}
+
+	// ==================== MODULO VENTAS (PASO 7) ====================
+
+	private void inicializarModuloVentas() {
+		vista.getCmbLocModalidad().setItems(FXCollections.observableArrayList("Comiendo aquí", "Para llevar"));
+		vista.getCmbLocModalidad().setValue("Comiendo aquí");
+
+		vista.getColCarProducto()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreProducto())));
+		vista.getColCarTamano().setCellValueFactory(c -> new SimpleStringProperty(formatearDetalleLinea(c.getValue())));
+		vista.getColCarCant().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidad()));
+		vista.getColCarSubtotal()
+				.setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getSubtotalLinea())));
+		vista.getTblPosCarrito().setItems(listaCarrito);
+
+		vista.getColVenFolio().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getFolio())));
+		vista.getColVenFecha()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoCortoFecha(c.getValue().getFechaVenta())));
+		vista.getColVenCanal()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getCanalVenta())));
+		vista.getColVenCliente()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreClientePedido())));
+		vista.getColVenMetodo()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getMetodoPago())));
+		vista.getColVenTotal()
+				.setCellValueFactory(c -> new SimpleStringProperty(formatearMoneda(c.getValue().getTotal())));
+		vista.getColVenEstado().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getEstado())));
+		vista.getTblVentasHistorial().setItems(listaHistorialVentas);
+
+		vista.getTxtDomTelefono().textProperty().addListener((o, a, b) -> autocompletarClientePorTelefono(b));
+		vista.getBtnDomBuscarCliente().setOnAction(e -> buscarClienteManual());
+
+		vista.getTxtPosBuscar().textProperty().addListener((o, a, b) -> cargarCatalogoPos());
+		vista.getCmbPosCategoria().setOnAction(e -> cargarCatalogoPos());
+		vista.getBtnPosLimpiarFiltro().setOnAction(e -> {
+			vista.getTxtPosBuscar().clear();
+			if (!vista.getCmbPosCategoria().getItems().isEmpty()) {
+				vista.getCmbPosCategoria().setValue(vista.getCmbPosCategoria().getItems().get(0));
+			}
+			cargarCatalogoPos();
+		});
+
+		vista.getBtnCarMas().setOnAction(e -> ajustarCantidadCarrito(1));
+		vista.getBtnCarMenos().setOnAction(e -> ajustarCantidadCarrito(-1));
+		vista.getBtnCarQuitar().setOnAction(e -> quitarLineaCarrito());
+		vista.getBtnCarVaciar().setOnAction(e -> {
+			listaCarrito.clear();
+			recalcularTotalesPos();
+		});
+
+		vista.getTxtPosDescuento().textProperty().addListener((o, a, b) -> recalcularTotalesPos());
+		vista.getChkPosAplicarIva().setOnAction(e -> recalcularTotalesPos());
+		vista.getTxtPosPagoEfectivo().textProperty().addListener((o, a, b) -> actualizarCambioPos());
+		vista.getTxtPosPagoTarjeta().textProperty().addListener((o, a, b) -> actualizarCambioPos());
+		vista.getTxtPosPagoTransfer().textProperty().addListener((o, a, b) -> actualizarCambioPos());
+		vista.getBtnPosConfirmarVenta().setOnAction(e -> confirmarVentaPos());
+
+		vista.getDpVenFecha().setValue(LocalDate.now());
+		vista.getBtnVenHoy().setOnAction(e -> {
+			vista.getDpVenFecha().setValue(LocalDate.now());
+			cargarHistorialVentas();
+		});
+		vista.getBtnVenFiltrar().setOnAction(e -> cargarHistorialVentas());
+		vista.getBtnVenVerTicket().setOnAction(e -> verTicketVentaSeleccionada());
+		vista.getBtnVenCancelar().setOnAction(e -> cancelarVentaSeleccionada());
+
+		cargarRepartidoresDomicilio();
+		cargarCategoriasPos();
+		cargarCatalogoPos();
+		recalcularTotalesPos();
+	}
+
+	private void activarCanalVenta(String canal) {
+		canalVentaActual = canal;
+		VBox destino = "Domicilio".equals(canal) ? vista.getBoxDomicilioWorkspace() : vista.getBoxLocalWorkspace();
+		if (!destino.getChildren().contains(vista.getTabPaneVentas())) {
+			vista.getBoxDomicilioWorkspace().getChildren().remove(vista.getTabPaneVentas());
+			vista.getBoxLocalWorkspace().getChildren().remove(vista.getTabPaneVentas());
+			destino.getChildren().add(vista.getTabPaneVentas());
+		}
+		if ("Domicilio".equals(canal)) {
+			cargarRepartidoresDomicilio();
+		}
+		cargarCategoriasPos();
+		cargarCatalogoPos();
+		cargarHistorialVentas();
+	}
+
+	private void cargarRepartidoresDomicilio() {
+		Repartidor sel = vista.getCmbDomRepartidor().getValue();
+		List<Repartidor> activos = datos.listarRepartidores(true);
+		vista.getCmbDomRepartidor().setItems(FXCollections.observableArrayList(activos));
+		if (sel != null) {
+			for (Repartidor r : activos) {
+				if (r.getId() == sel.getId()) {
+					vista.getCmbDomRepartidor().setValue(r);
+					break;
+				}
+			}
+		} else if (!activos.isEmpty()) {
+			vista.getCmbDomRepartidor().setValue(activos.get(0));
+		}
+	}
+
+	private void autocompletarClientePorTelefono(String telefono) {
+		String limpio = telefono == null ? "" : telefono.trim();
+		if (limpio.length() < 4) {
+			vista.getLblDomClienteSugerencia().setText("Ingresa un teléfono para autocompletar clientes frecuentes.");
+			return;
+		}
+		Cliente exacto = datos.buscarClientePorTelefono(limpio);
+		if (exacto != null) {
+			vista.getTxtDomNombre().setText(textoSeguro(exacto.getNombre()));
+			vista.getTxtDomDireccion().setText(textoSeguro(exacto.getDireccion()));
+			vista.getLblDomClienteSugerencia()
+					.setText("Cliente frecuente encontrado: " + textoSeguro(exacto.getNombre()));
+			return;
+		}
+		List<Cliente> sugerencias = datos.buscarClientesPorPrefijo(limpio);
+		if (!sugerencias.isEmpty()) {
+			Cliente primero = sugerencias.get(0);
+			vista.getLblDomClienteSugerencia().setText(
+					"Sugerencia: " + primero.getTelefono() + " - " + primero.getNombre() + " (pulsa Buscar para usar)");
+		} else {
+			vista.getLblDomClienteSugerencia().setText("Cliente nuevo: completa nombre y dirección.");
+		}
+	}
+
+	private void buscarClienteManual() {
+		String tel = textoSeguro(vista.getTxtDomTelefono().getText()).trim();
+		if (tel.isEmpty()) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Teléfono requerido", "Ingresa un teléfono para buscar.");
+			return;
+		}
+		Cliente cliente = datos.buscarClientePorTelefono(tel);
+		if (cliente == null) {
+			List<Cliente> prefijos = datos.buscarClientesPorPrefijo(tel);
+			if (!prefijos.isEmpty()) {
+				cliente = prefijos.get(0);
+				vista.getTxtDomTelefono().setText(textoSeguro(cliente.getTelefono()));
+			}
+		}
+		if (cliente != null) {
+			vista.getTxtDomNombre().setText(textoSeguro(cliente.getNombre()));
+			vista.getTxtDomDireccion().setText(textoSeguro(cliente.getDireccion()));
+			vista.getLblDomClienteSugerencia()
+					.setText("Cliente cargado: " + textoSeguro(cliente.getNombre()));
+		} else {
+			vista.getLblDomClienteSugerencia().setText("No se encontró historial previo con ese teléfono.");
+		}
+	}
+
+	private void cargarCategoriasPos() {
+		Categoria sel = vista.getCmbPosCategoria().getValue();
+		int idSel = sel != null ? sel.getId() : 0;
+		ObservableList<Categoria> opciones = FXCollections.observableArrayList();
+		opciones.add(new Categoria(0, "Todas las categorías", "", true));
+		opciones.addAll(datos.listarCategorias(true));
+		vista.getCmbPosCategoria().setItems(opciones);
+		Categoria restaurar = opciones.get(0);
+		for (Categoria c : opciones) {
+			if (c.getId() == idSel) {
+				restaurar = c;
+				break;
+			}
+		}
+		vista.getCmbPosCategoria().setValue(restaurar);
+	}
+
+	private void cargarCatalogoPos() {
+		vista.getFlowPosCatalogo().getChildren().clear();
+		List<Producto> activos = datos.listarProductosActivos();
+		String filtro = textoSeguro(vista.getTxtPosBuscar().getText()).trim().toLowerCase();
+		Categoria cat = vista.getCmbPosCategoria().getValue();
+		int idCat = cat != null ? cat.getId() : 0;
+
+		for (Producto p : activos) {
+			if (idCat > 0) {
+				Subcategoria sub = mapaSubcategorias.get(p.getIdSubcategoria());
+				if (sub == null || sub.getIdCategoria() != idCat) {
+					continue;
+				}
+			}
+			if (!filtro.isEmpty()) {
+				boolean matchNombre = textoSeguro(p.getNombre()).toLowerCase().contains(filtro);
+				boolean matchSku = textoSeguro(p.getSku()).toLowerCase().contains(filtro);
+				if (!matchNombre && !matchSku) {
+					continue;
+				}
+			}
+			vista.getFlowPosCatalogo().getChildren().add(crearTarjetaProductoPos(p));
+		}
+	}
+
+	private VBox crearTarjetaProductoPos(Producto p) {
+		VBox card = new VBox(6.0);
+		card.setPrefWidth(166.0);
+		card.setAlignment(Pos.TOP_CENTER);
+		boolean disponible = p.getStockActual() > 0;
+		card.getStyleClass().add(disponible ? "product-tile" : "product-tile-disabled");
+
+		ImageView imgView = new ImageView();
+		imgView.setFitWidth(130.0);
+		imgView.setFitHeight(82.0);
+		imgView.setPreserveRatio(true);
+		Image img = cargarImagenProductoSeguro(p.getImagenRuta());
+		if (img != null) {
+			imgView.setImage(img);
+		}
+
+		Label lblNombre = new Label(textoSeguro(p.getNombre()));
+		lblNombre.setWrapText(true);
+		lblNombre.getStyleClass().add("field-label");
+		lblNombre.setAlignment(Pos.CENTER);
+
+		List<ProductoTamano> tamanos = datos.listarTamanosPorProducto(p.getId(), true);
+		String precioTexto = tamanos.isEmpty() ? formatearMoneda(p.getPrecioVenta())
+				: "Desde " + formatearMoneda(tamanos.get(0).getPrecio());
+		Label lblPrecio = new Label(precioTexto);
+		lblPrecio.getStyleClass().add("section-subtitle");
+
+		Label lblStock = new Label(disponible ? "Stock: " + p.getStockActual() : "AGOTADO");
+		lblStock.getStyleClass().add("page-desc");
+
+		card.getChildren().addAll(imgView, lblNombre, lblPrecio, lblStock);
+		if (disponible) {
+			card.setOnMouseClicked(e -> abrirWizardProducto(p, tamanos));
+		}
+		return card;
+	}
+
+	private Image cargarImagenProductoSeguro(String ruta) {
+		if (ruta == null || ruta.isBlank()) {
+			return null;
+		}
+		try {
+			File archivo = new File(ruta);
+			if (archivo.exists()) {
+				return new Image(archivo.toURI().toString(), 130, 82, true, true);
+			}
+		} catch (Exception e) {
+			return null;
+		}
+		return null;
+	}
+
+	private void abrirWizardProducto(Producto p, List<ProductoTamano> tamanos) {
+		int enCarrito = contarCantidadEnCarrito(p.getId());
+		int disponible = p.getStockActual() - enCarrito;
+		if (disponible <= 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Stock insuficiente",
+					"Ya agregaste todo el stock disponible de " + p.getNombre() + ".");
+			return;
+		}
+
+		Dialog<DetalleVenta> dialog = new Dialog<>();
+		dialog.setTitle("Configurar producto");
+		dialog.setHeaderText(p.getNombre() + " (Disponible: " + disponible + ")");
+		ButtonType btnAgregar = new ButtonType("Agregar al carrito", ButtonBar.ButtonData.OK_DONE);
+		dialog.getDialogPane().getButtonTypes().addAll(btnAgregar, ButtonType.CANCEL);
+
+		VBox contenido = new VBox(10.0);
+		contenido.setPadding(new Insets(12.0));
+		contenido.setPrefWidth(460.0);
+
+		ToggleGroup grupoTamanos = new ToggleGroup();
+		List<RadioButton> radiosTamano = new ArrayList<>();
+		if (!tamanos.isEmpty()) {
+			contenido.getChildren().add(new Label("1. Selecciona el tamaño:"));
+			HBox boxTamanos = new HBox(10.0);
+			for (ProductoTamano t : tamanos) {
+				RadioButton rb = new RadioButton(t.getTamano() + " (" + formatearMoneda(t.getPrecio()) + ")");
+				rb.setUserData(t);
+				rb.setToggleGroup(grupoTamanos);
+				radiosTamano.add(rb);
+				boxTamanos.getChildren().add(rb);
+			}
+			radiosTamano.get(0).setSelected(true);
+			contenido.getChildren().add(boxTamanos);
+		}
+
+		List<ExtraCatalogo> extrasActivos = datos.listarExtras(true);
+		List<CheckBox> checksExtras = new ArrayList<>();
+		TextField txtIngredienteExtra = new TextField();
+		txtIngredienteExtra.setPromptText("Especifica ingrediente extra (opcional)");
+		txtIngredienteExtra.setDisable(true);
+
+		if (!tamanos.isEmpty() && !extrasActivos.isEmpty()) {
+			contenido.getChildren().add(new Label("2. Extras:"));
+			VBox boxExtras = new VBox(6.0);
+			for (ExtraCatalogo ex : extrasActivos) {
+				CheckBox cb = new CheckBox(ex.getNombre());
+				cb.setUserData(ex);
+				checksExtras.add(cb);
+				boxExtras.getChildren().add(cb);
+				if (ex.getNombre().toLowerCase().contains("ingrediente")) {
+					cb.selectedProperty().addListener((o, a, b) -> txtIngredienteExtra.setDisable(!b));
+				}
+			}
+			boxExtras.getChildren().add(txtIngredienteExtra);
+			contenido.getChildren().add(boxExtras);
+		}
+
+		contenido.getChildren().add(new Label("Indicaciones rápidas de cocina:"));
+		String[] chips = { "Sin cebolla", "Sin piña", "Más cocida", "Menos salsa", "Extra salsa", "Partida en 12" };
+		FlowPane flowChips = new FlowPane(6.0, 6.0);
+		List<ToggleButton> botonesChips = new ArrayList<>();
+		for (String chip : chips) {
+			ToggleButton tb = new ToggleButton(chip);
+			tb.getStyleClass().add("chip-btn");
+			tb.selectedProperty().addListener((o, a, b) -> {
+				tb.getStyleClass().removeAll("chip-btn", "chip-btn-active");
+				tb.getStyleClass().add(b ? "chip-btn-active" : "chip-btn");
+			});
+			botonesChips.add(tb);
+			flowChips.getChildren().add(tb);
+		}
+		contenido.getChildren().add(flowChips);
+
+		TextField txtNotas = new TextField();
+		txtNotas.setPromptText("Notas adicionales (ej. salsa BBQ/Búfalo, sabor de refresco...)");
+		contenido.getChildren().addAll(new Label("Notas:"), txtNotas);
+
+		Spinner<Integer> spCantidad = new Spinner<>(1, disponible, 1);
+		spCantidad.setEditable(true);
+		Label lblTotalLinea = new Label();
+		lblTotalLinea.getStyleClass().add("section-subtitle");
+		HBox boxCant = new HBox(12.0, new Label("Cantidad:"), spCantidad, lblTotalLinea);
+		boxCant.setAlignment(Pos.CENTER_LEFT);
+		contenido.getChildren().add(boxCant);
+
+		Runnable actualizarResumenWizard = () -> {
+			ProductoTamano tamSel = grupoTamanos.getSelectedToggle() != null
+					? (ProductoTamano) grupoTamanos.getSelectedToggle().getUserData()
+					: null;
+			double precioBase = tamSel != null ? tamSel.getPrecio() : p.getPrecioVenta();
+			String nomTam = tamSel != null ? tamSel.getTamano() : "Único";
+			double montoEx = 0.0;
+			for (CheckBox cb : checksExtras) {
+				ExtraCatalogo ex = (ExtraCatalogo) cb.getUserData();
+				double pEx = ex.getPrecioPorTamano(nomTam);
+				cb.setText(ex.getNombre() + " (+" + formatearMoneda(pEx) + ")");
+				if (cb.isSelected()) {
+					montoEx += pEx;
+				}
+			}
+			int cant = spCantidad.getValue() != null ? spCantidad.getValue() : 1;
+			lblTotalLinea.setText("Total línea: " + formatearMoneda((precioBase + montoEx) * cant));
+		};
+
+		grupoTamanos.selectedToggleProperty().addListener((o, a, b) -> actualizarResumenWizard.run());
+		for (CheckBox cb : checksExtras) {
+			cb.selectedProperty().addListener((o, a, b) -> actualizarResumenWizard.run());
+		}
+		spCantidad.valueProperty().addListener((o, a, b) -> actualizarResumenWizard.run());
+		actualizarResumenWizard.run();
+
+		dialog.getDialogPane().setContent(contenido);
+		dialog.setResultConverter(bt -> {
+			if (bt != btnAgregar) {
+				return null;
+			}
+			ProductoTamano tamSel = grupoTamanos.getSelectedToggle() != null
+					? (ProductoTamano) grupoTamanos.getSelectedToggle().getUserData()
+					: null;
+			double precioBase = tamSel != null ? tamSel.getPrecio() : p.getPrecioVenta();
+			String nomTam = tamSel != null ? tamSel.getTamano() : "Único";
+
+			StringBuilder extrasDesc = new StringBuilder();
+			double montoEx = 0.0;
+			for (CheckBox cb : checksExtras) {
+				if (cb.isSelected()) {
+					ExtraCatalogo ex = (ExtraCatalogo) cb.getUserData();
+					montoEx += ex.getPrecioPorTamano(nomTam);
+					if (extrasDesc.length() > 0) {
+						extrasDesc.append(", ");
+					}
+					extrasDesc.append(ex.getNombre());
+					if (ex.getNombre().toLowerCase().contains("ingrediente")
+							&& !txtIngredienteExtra.getText().trim().isEmpty()) {
+						extrasDesc.append(" (").append(txtIngredienteExtra.getText().trim()).append(")");
+					}
+				}
+			}
+
+			StringBuilder notas = new StringBuilder();
+			for (ToggleButton tb : botonesChips) {
+				if (tb.isSelected()) {
+					if (notas.length() > 0) {
+						notas.append(", ");
+					}
+					notas.append(tb.getText());
+				}
+			}
+			if (!txtNotas.getText().trim().isEmpty()) {
+				if (notas.length() > 0) {
+					notas.append(" | ");
+				}
+				notas.append(txtNotas.getText().trim());
+			}
+
+			int cant = spCantidad.getValue() != null ? spCantidad.getValue() : 1;
+			double subLinea = (precioBase + montoEx) * cant;
+			return new DetalleVenta(0, 0, p.getId(), p.getNombre(), cant, precioBase, 0.0, subLinea, nomTam,
+					extrasDesc.toString(), montoEx, notas.toString());
+		});
+
+		Optional<DetalleVenta> res = dialog.showAndWait();
+		res.ifPresent(det -> {
+			listaCarrito.add(det);
+			recalcularTotalesPos();
+		});
+	}
+
+	private int contarCantidadEnCarrito(int idProducto) {
+		int total = 0;
+		for (DetalleVenta d : listaCarrito) {
+			if (d.getIdProducto() == idProducto) {
+				total += d.getCantidad();
+			}
+		}
+		return total;
+	}
+
+	private void ajustarCantidadCarrito(int delta) {
+		DetalleVenta sel = vista.getTblPosCarrito().getSelectionModel().getSelectedItem();
+		if (sel == null) {
+			return;
+		}
+		int nueva = sel.getCantidad() + delta;
+		if (nueva <= 0) {
+			listaCarrito.remove(sel);
+		} else {
+			if (delta > 0) {
+				Producto prod = datos.buscarPorId(sel.getIdProducto());
+				int otros = contarCantidadEnCarrito(sel.getIdProducto()) - sel.getCantidad();
+				if (prod != null && (otros + nueva) > prod.getStockActual()) {
+					mostrarAlerta(Alert.AlertType.WARNING, "Stock insuficiente",
+							"No hay suficiente stock de " + prod.getNombre() + ".");
+					return;
+				}
+			}
+			sel.setCantidad(nueva);
+			vista.getTblPosCarrito().refresh();
+		}
+		recalcularTotalesPos();
+	}
+
+	private void quitarLineaCarrito() {
+		DetalleVenta sel = vista.getTblPosCarrito().getSelectionModel().getSelectedItem();
+		if (sel != null) {
+			listaCarrito.remove(sel);
+			recalcularTotalesPos();
+		}
+	}
+
+	private void recalcularTotalesPos() {
+		posSubtotal = 0.0;
+		for (DetalleVenta d : listaCarrito) {
+			posSubtotal += d.getSubtotalLinea();
+		}
+		posDescuento = Math.max(0.0, Math.min(posSubtotal, parseDouble(vista.getTxtPosDescuento().getText(), 0.0)));
+		double base = Math.max(0.0, posSubtotal - posDescuento);
+		posIva = vista.getChkPosAplicarIva().isSelected() ? Math.round(base * 0.16 * 100.0) / 100.0 : 0.0;
+		posTotal = Math.round((base + posIva) * 100.0) / 100.0;
+
+		vista.getLblPosSubtotal().setText("Sub: " + formatearMoneda(posSubtotal));
+		vista.getLblPosIva().setText("IVA: " + formatearMoneda(posIva));
+		vista.getLblPosTotal().setText(formatearMoneda(posTotal));
+		actualizarCambioPos();
+	}
+
+	private void actualizarCambioPos() {
+		if (posTotal <= 0.0) {
+			vista.getLblPosCambio().setText("Agrega productos al carrito.");
+			return;
+		}
+		double ef = Math.max(0.0, parseDouble(vista.getTxtPosPagoEfectivo().getText(), 0.0));
+		double tar = Math.max(0.0, parseDouble(vista.getTxtPosPagoTarjeta().getText(), 0.0));
+		double tra = Math.max(0.0, parseDouble(vista.getTxtPosPagoTransfer().getText(), 0.0));
+		double pagado = ef + tar + tra;
+		double diff = pagado - posTotal;
+
+		if (diff < -0.009) {
+			vista.getLblPosCambio().setText("Falta por cubrir: " + formatearMoneda(Math.abs(diff)));
+		} else if ((tar + tra) > posTotal + 0.009) {
+			vista.getLblPosCambio().setText("Tarjeta + Transferencia exceden el total.");
+		} else if (diff > 0.009) {
+			vista.getLblPosCambio().setText("Cambio a entregar: " + formatearMoneda(diff));
+		} else {
+			vista.getLblPosCambio().setText("Pago exacto cubierto.");
+		}
+	}
+
+	private void confirmarVentaPos() {
+		if (turnoAbierto == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Turno cerrado", "Debes abrir turno antes de cobrar.");
+			return;
+		}
+		if (listaCarrito.isEmpty()) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Carrito vacío", "Agrega al menos un producto al pedido.");
+			return;
+		}
+
+		String nombreCliente;
+		String telefono = "";
+		String direccion = "";
+		String modalidad = "";
+		int idRepartidor = 0;
+		boolean ticketImpreso = false;
+
+		if ("Domicilio".equals(canalVentaActual)) {
+			telefono = textoSeguro(vista.getTxtDomTelefono().getText()).trim();
+			nombreCliente = textoSeguro(vista.getTxtDomNombre().getText()).trim();
+			direccion = textoSeguro(vista.getTxtDomDireccion().getText()).trim();
+			if (telefono.isEmpty() || nombreCliente.isEmpty() || direccion.isEmpty()) {
+				mostrarAlerta(Alert.AlertType.WARNING, "Datos incompletos",
+						"Para Domicilio captura teléfono, nombre y dirección.");
+				return;
+			}
+			Repartidor rep = vista.getCmbDomRepartidor().getValue();
+			idRepartidor = rep != null ? rep.getId() : 0;
+			ticketImpreso = vista.getChkDomTicketImpreso().isSelected();
+		} else {
+			nombreCliente = textoSeguro(vista.getTxtLocNombreMesa().getText()).trim();
+			if (nombreCliente.isEmpty()) {
+				nombreCliente = "Cliente Mostrador";
+			}
+			modalidad = vista.getCmbLocModalidad().getValue();
+		}
+
+		double ef = Math.max(0.0, parseDouble(vista.getTxtPosPagoEfectivo().getText(), 0.0));
+		double tar = Math.max(0.0, parseDouble(vista.getTxtPosPagoTarjeta().getText(), 0.0));
+		double tra = Math.max(0.0, parseDouble(vista.getTxtPosPagoTransfer().getText(), 0.0));
+		double pagado = ef + tar + tra;
+
+		if (pagado + 0.009 < posTotal) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Pago insuficiente",
+					"El monto pagado no cubre el total de " + formatearMoneda(posTotal) + ".");
+			return;
+		}
+		if ((tar + tra) > posTotal + 0.009) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Monto electrónico inválido",
+					"La suma de Tarjeta y Transferencia no puede superar el total.");
+			return;
+		}
+
+		Map<Integer, Integer> requeridos = new HashMap<>();
+		for (DetalleVenta d : listaCarrito) {
+			requeridos.merge(d.getIdProducto(), d.getCantidad(), Integer::sum);
+		}
+		for (Map.Entry<Integer, Integer> entry : requeridos.entrySet()) {
+			Producto prod = datos.buscarPorId(entry.getKey());
+			if (prod == null || prod.getStockActual() < entry.getValue()) {
+				String nom = prod != null ? prod.getNombre() : "Producto #" + entry.getKey();
+				mostrarAlerta(Alert.AlertType.WARNING, "Stock insuficiente",
+						"Stock insuficiente para " + nom + ".");
+				return;
+			}
+		}
+
+		double cambio = Math.max(0.0, Math.round((pagado - posTotal) * 100.0) / 100.0);
+		double efAplicado = Math.max(0.0, ef - cambio);
+
+		List<PagoVenta> pagos = new ArrayList<>();
+		if (ef > 0) {
+			pagos.add(new PagoVenta(0, 0, "EFECTIVO", efAplicado, ef, cambio, ""));
+		}
+		if (tar > 0) {
+			pagos.add(new PagoVenta(0, 0, "TARJETA", tar, tar, 0.0, ""));
+		}
+		if (tra > 0) {
+			pagos.add(new PagoVenta(0, 0, "TRANSFERENCIA", tra, tra, 0.0, ""));
+		}
+
+		String metodoResumen = pagos.size() > 1 ? "MIXTO" : pagos.get(0).getMetodoPago();
+		Venta venta = new Venta(0, "", 0, 0, "", posSubtotal, posDescuento, posIva, posTotal, metodoResumen, "PAGADA",
+				turnoAbierto.getId(), canalVentaActual, modalidad, nombreCliente, telefono, direccion, idRepartidor,
+				ticketImpreso);
+
+		List<DetalleVenta> detallesGuardar = new ArrayList<>(listaCarrito);
+		int idVenta = datos.registrarVenta(venta, detallesGuardar, pagos);
+		if (idVenta <= 0) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo registrar la venta en Access.");
+			return;
+		}
+
+		mostrarTicketVenta(venta, detallesGuardar, pagos);
+		limpiarPedidoActual();
+		sincronizarEstadoTurno();
+		cargarCatalogoPos();
+		cargarInventario();
+		cargarMovimientosInventario();
+		cargarHistorialVentas();
+		aplicarFiltroProductos();
+	}
+
+	private void limpiarPedidoActual() {
+		listaCarrito.clear();
+		vista.getTxtPosDescuento().setText("0");
+		vista.getTxtPosPagoEfectivo().clear();
+		vista.getTxtPosPagoTarjeta().clear();
+		vista.getTxtPosPagoTransfer().clear();
+		vista.getTxtDomTelefono().clear();
+		vista.getTxtDomNombre().clear();
+		vista.getTxtDomDireccion().clear();
+		vista.getTxtLocNombreMesa().clear();
+		recalcularTotalesPos();
+	}
+
+	private void cargarHistorialVentas() {
+		LocalDate fecha = vista.getDpVenFecha().getValue();
+		String filtro = vista.getTxtVenBuscar().getText();
+		listaHistorialVentas.setAll(datos.listarVentas(fecha, filtro));
+	}
+
+	private void verTicketVentaSeleccionada() {
+		Venta sel = vista.getTblVentasHistorial().getSelectionModel().getSelectedItem();
+		if (sel == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona una venta de la tabla.");
+			return;
+		}
+		mostrarTicketVenta(sel, datos.listarDetallesVenta(sel.getId()), datos.listarPagosVenta(sel.getId()));
+	}
+
+	private void cancelarVentaSeleccionada() {
+		Venta sel = vista.getTblVentasHistorial().getSelectionModel().getSelectedItem();
+		if (sel == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Aviso", "Selecciona una venta para cancelar.");
+			return;
+		}
+		if ("CANCELADA".equalsIgnoreCase(sel.getEstado())) {
+			mostrarAlerta(Alert.AlertType.INFORMATION, "Ya cancelada", "Esta venta ya se encuentra cancelada.");
+			return;
+		}
+		TextInputDialog dlg = new TextInputDialog("Cancelación solicitada");
+		dlg.setTitle("Cancelar Venta");
+		dlg.setHeaderText("Cancelar pedido " + sel.getFolio() + " (" + formatearMoneda(sel.getTotal()) + ")");
+		dlg.setContentText("Motivo de cancelación:");
+		Optional<String> motivo = dlg.showAndWait();
+		if (motivo.isEmpty()) {
+			return;
+		}
+		if (datos.cancelarVenta(sel.getId(), motivo.get())) {
+			sincronizarEstadoTurno();
+			cargarHistorialVentas();
+			cargarCatalogoPos();
+			cargarInventario();
+			cargarMovimientosInventario();
+			aplicarFiltroProductos();
+			mostrarAlerta(Alert.AlertType.INFORMATION, "Pedido cancelado",
+					"Se canceló el pedido " + sel.getFolio() + " y se repuso el stock.");
+		} else {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo cancelar el pedido.");
+		}
+	}
+
+	private void mostrarTicketVenta(Venta v, List<DetalleVenta> detalles, List<PagoVenta> pagos) {
+		StringBuilder sb = new StringBuilder();
+		sb.append("========================================\n");
+		sb.append("             FERNY'S PIZZA              \n");
+		sb.append("            TICKET DE VENTA             \n");
+		sb.append("========================================\n");
+		sb.append("Folio:    ").append(textoSeguro(v.getFolio())).append("\n");
+		sb.append("Fecha:    ").append(textoCortoFecha(v.getFechaVenta())).append("\n");
+		sb.append("Canal:    ").append(textoSeguro(v.getCanalVenta()));
+		if (!textoSeguro(v.getModalidadLocal()).isBlank()) {
+			sb.append(" (").append(v.getModalidadLocal()).append(")");
+		}
+		sb.append("\n");
+		sb.append("Cliente:  ").append(textoSeguro(v.getNombreClientePedido())).append("\n");
+		if (!textoSeguro(v.getTelefonoCliente()).isBlank()) {
+			sb.append("Tel:      ").append(v.getTelefonoCliente()).append("\n");
+		}
+		if (!textoSeguro(v.getDireccionEntrega()).isBlank()) {
+			sb.append("Dir:      ").append(v.getDireccionEntrega()).append("\n");
+		}
+		sb.append("Estado:   ").append(textoSeguro(v.getEstado())).append("\n");
+		sb.append("----------------------------------------\n");
+		for (DetalleVenta d : detalles) {
+			sb.append(String.format("%dx %s (%s)  %s\n", d.getCantidad(), textoSeguro(d.getNombreProducto()),
+					textoSeguro(d.getTamano()), formatearMoneda(d.getSubtotalLinea())));
+			if (!textoSeguro(d.getExtrasDescripcion()).isBlank()) {
+				sb.append("   + Extras: ").append(d.getExtrasDescripcion()).append("\n");
+			}
+			if (!textoSeguro(d.getNotasCocina()).isBlank()) {
+				sb.append("   * Notas: ").append(d.getNotasCocina()).append("\n");
+			}
+		}
+		sb.append("----------------------------------------\n");
+		sb.append(String.format("Subtotal:  %s\n", formatearMoneda(v.getSubtotal())));
+		if (v.getDescuento() > 0) {
+			sb.append(String.format("Descuento: -%s\n", formatearMoneda(v.getDescuento())));
+		}
+		sb.append(String.format("IVA (16%%): %s\n", formatearMoneda(v.getImpuesto())));
+		sb.append(String.format("TOTAL:     %s\n", formatearMoneda(v.getTotal())));
+		sb.append("----------------------------------------\n");
+		for (PagoVenta p : pagos) {
+			sb.append(String.format("Pago %-13s %s", p.getMetodoPago() + ":", formatearMoneda(p.getMontoRecibido())));
+			if (p.getCambio() > 0) {
+				sb.append(" (Cambio: ").append(formatearMoneda(p.getCambio())).append(")");
+			}
+			sb.append("\n");
+		}
+		sb.append("========================================\n");
+		sb.append("      ¡Gracias por su preferencia!      \n");
+
+		Alert dlg = new Alert(Alert.AlertType.INFORMATION);
+		dlg.setTitle("Ticket " + textoSeguro(v.getFolio()));
+		dlg.setHeaderText("Ticket de Venta — " + textoSeguro(v.getFolio()));
+		TextArea area = new TextArea(sb.toString());
+		area.setEditable(false);
+		area.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 12px;");
+		area.setPrefWidth(430);
+		area.setPrefHeight(400);
+		dlg.getDialogPane().setContent(area);
+		dlg.showAndWait();
+	}
+
+	private String formatearDetalleLinea(DetalleVenta d) {
+		StringBuilder sb = new StringBuilder(textoSeguro(d.getTamano()));
+		if (!textoSeguro(d.getExtrasDescripcion()).isBlank()) {
+			sb.append(" | ").append(d.getExtrasDescripcion());
+		}
+		if (!textoSeguro(d.getNotasCocina()).isBlank()) {
+			sb.append(" | ").append(d.getNotasCocina());
+		}
+		return sb.toString();
 	}
 
 	// ==================== UTILIDADES ====================
