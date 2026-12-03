@@ -3,12 +3,16 @@ package application.Modelo;
 import java.io.File;
 import java.sql.Connection;
 import java.sql.Timestamp;
+import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class MDatos implements GestionDatos<Producto> {
 	private static final String RUTA_BD = "fernys_pizza.accdb";
@@ -779,13 +783,30 @@ public class MDatos implements GestionDatos<Producto> {
 		venta.setFechaVenta(ahora.toString());
 		venta.setEstado("PAGADA");
 
+		Map<Integer, List<RecetaInsumo>> mapaRecetas = listarMapaRecetas();
+		List<Insumo> todosInsumos = listarInsumos(false);
+		boolean usoReceta = false;
 		for (DetalleVenta d : detalles) {
 			baseDatos.insertarYObtenerId("detalle_ventas",
 					"id_venta, id_producto, cantidad, precio_unitario, descuento_linea, subtotal_linea, tamano, extras_descripcion, monto_extras, notas_cocina",
 					new Object[] { idVenta, d.getIdProducto(), d.getCantidad(), d.getPrecioUnitario(),
 							d.getDescuentoLinea(), d.getSubtotalLinea(), d.getTamano(), d.getExtrasDescripcion(),
 							d.getMontoExtras(), d.getNotasCocina() });
-			registrarMovimientoInventario(d.getIdProducto(), "VENTA", d.getCantidad(), "Venta " + folio);
+			if (mapaRecetas.containsKey(d.getIdProducto())) {
+				usoReceta = true;
+				Map<Integer, Integer> consumo = calcularConsumoDetalle(d, mapaRecetas, todosInsumos);
+				for (Map.Entry<Integer, Integer> entry : consumo.entrySet()) {
+					if (entry.getValue() > 0) {
+						registrarMovimientoInsumoInternal(entry.getKey(), "VENTA", entry.getValue(),
+								"Venta " + folio + " (" + d.getNombreProducto() + ")", false);
+					}
+				}
+			} else {
+				registrarMovimientoInventario(d.getIdProducto(), "VENTA", d.getCantidad(), "Venta " + folio);
+			}
+		}
+		if (usoReceta) {
+			sincronizarDisponibilidadProductosConReceta();
 		}
 
 		for (PagoVenta p : pagos) {
@@ -876,10 +897,27 @@ public class MDatos implements GestionDatos<Producto> {
 				idVenta);
 		if (ok) {
 			List<DetalleVenta> detalles = listarDetallesVenta(idVenta);
+			Map<Integer, List<RecetaInsumo>> mapaRecetas = listarMapaRecetas();
+			List<Insumo> todosInsumos = listarInsumos(false);
+			boolean usoReceta = false;
 			String razon = (motivo == null || motivo.trim().isEmpty()) ? "Cancelación" : motivo.trim();
 			for (DetalleVenta d : detalles) {
-				registrarMovimientoInventario(d.getIdProducto(), "DEVOLUCION", d.getCantidad(),
-						"Cancelación " + folio + ": " + razon);
+				if (mapaRecetas.containsKey(d.getIdProducto())) {
+					usoReceta = true;
+					Map<Integer, Integer> consumo = calcularConsumoDetalle(d, mapaRecetas, todosInsumos);
+					for (Map.Entry<Integer, Integer> entry : consumo.entrySet()) {
+						if (entry.getValue() > 0) {
+							registrarMovimientoInsumoInternal(entry.getKey(), "DEVOLUCION", entry.getValue(),
+									"Cancelación " + folio + ": " + razon, false);
+						}
+					}
+				} else {
+					registrarMovimientoInventario(d.getIdProducto(), "DEVOLUCION", d.getCantidad(),
+							"Cancelación " + folio + ": " + razon);
+				}
+			}
+			if (usoReceta) {
+				sincronizarDisponibilidadProductosConReceta();
 			}
 		}
 		return ok;
@@ -969,14 +1007,39 @@ public class MDatos implements GestionDatos<Producto> {
 			return null;
 		}
 
+		List<DetalleVenta> detallesVenta = listarDetallesVenta(venta.getId());
+		Map<Integer, List<RecetaInsumo>> mapaRecetas = listarMapaRecetas();
+		List<Insumo> todosInsumos = listarInsumos(false);
+		boolean usoReceta = false;
 		for (DetalleDevolucion l : lineas) {
 			if (l.getCantidadADevolver() > 0) {
 				baseDatos.insertarYObtenerId("detalle_devoluciones",
 						"id_devolucion, id_producto, cantidad_devuelta, monto_devuelto",
 						new Object[] { idDev, l.getIdProducto(), l.getCantidadADevolver(), l.getMontoDevuelto() });
-				registrarMovimientoInventario(l.getIdProducto(), "DEVOLUCION", l.getCantidadADevolver(),
-						"Devolución " + folioDev + " (" + venta.getFolio() + "): " + motivoFinal);
+				if (mapaRecetas.containsKey(l.getIdProducto())) {
+					usoReceta = true;
+					DetalleVenta base = buscarDetalleVentaPorProducto(detallesVenta, l.getIdProducto());
+					DetalleVenta devDet = base != null
+							? new DetalleVenta(0, venta.getId(), l.getIdProducto(), l.getNombreProducto(),
+									l.getCantidadADevolver(), base.getPrecioUnitario(), 0.0, 0.0, base.getTamano(),
+									base.getExtrasDescripcion(), base.getMontoExtras(), base.getNotasCocina())
+							: new DetalleVenta(0, venta.getId(), l.getIdProducto(), l.getNombreProducto(),
+									l.getCantidadADevolver(), 0.0, 0.0, 0.0, "Grande", "", 0.0, "");
+					Map<Integer, Integer> reponer = calcularConsumoDetalle(devDet, mapaRecetas, todosInsumos);
+					for (Map.Entry<Integer, Integer> entry : reponer.entrySet()) {
+						if (entry.getValue() > 0) {
+							registrarMovimientoInsumoInternal(entry.getKey(), "DEVOLUCION", entry.getValue(),
+									"Devolución " + folioDev + " (" + venta.getFolio() + "): " + motivoFinal, false);
+						}
+					}
+				} else {
+					registrarMovimientoInventario(l.getIdProducto(), "DEVOLUCION", l.getCantidadADevolver(),
+							"Devolución " + folioDev + " (" + venta.getFolio() + "): " + motivoFinal);
+				}
 			}
+		}
+		if (usoReceta) {
+			sincronizarDisponibilidadProductosConReceta();
 		}
 
 		boolean quedaPendiente = false;
@@ -1053,11 +1116,392 @@ public class MDatos implements GestionDatos<Producto> {
 		return lista;
 	}
 
+	// ==================== INSUMOS Y RECETAS (PIZZAS / BONELESS) ====================
+
+	public List<Insumo> listarInsumos(boolean soloActivos) {
+		List<Insumo> lista = new ArrayList<>();
+		String cond = soloActivos ? "activo = true ORDER BY categoria_insumo, nombre"
+				: "1 = 1 ORDER BY activo DESC, categoria_insumo, nombre";
+		ArrayList<String[]> filas = baseDatos.consultar("insumos",
+				"id_insumo, sku, nombre, categoria_insumo, unidad_base, unidad_presentacion, factor_conversion, stock_actual, stock_minimo, activo",
+				cond);
+		for (String[] f : filas) {
+			lista.add(mapearInsumo(f));
+		}
+		return lista;
+	}
+
+	public List<Insumo> listarInsumosStockBajo() {
+		List<Insumo> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultar("insumos",
+				"id_insumo, sku, nombre, categoria_insumo, unidad_base, unidad_presentacion, factor_conversion, stock_actual, stock_minimo, activo",
+				"activo = true AND stock_actual <= stock_minimo ORDER BY stock_actual ASC, nombre");
+		for (String[] f : filas) {
+			lista.add(mapearInsumo(f));
+		}
+		return lista;
+	}
+
+	public Insumo buscarInsumoPorId(int idInsumo) {
+		ArrayList<String[]> filas = baseDatos.consultar("insumos",
+				"id_insumo, sku, nombre, categoria_insumo, unidad_base, unidad_presentacion, factor_conversion, stock_actual, stock_minimo, activo",
+				"id_insumo = " + idInsumo);
+		return filas.isEmpty() ? null : mapearInsumo(filas.get(0));
+	}
+
+	public boolean registrarMovimientoInsumo(int idInsumo, String tipoMovimiento, int cantidadBase, String motivo) {
+		return registrarMovimientoInsumoInternal(idInsumo, tipoMovimiento, cantidadBase, motivo, true);
+	}
+
+	private boolean registrarMovimientoInsumoInternal(int idInsumo, String tipoMovimiento, int cantidadBase,
+			String motivo, boolean sincronizar) {
+		Insumo insumo = buscarInsumoPorId(idInsumo);
+		if (insumo == null || tipoMovimiento == null) {
+			return false;
+		}
+		String tipo = tipoMovimiento.trim().toUpperCase();
+		int stockAnterior = insumo.getStockActual();
+		int stockNuevo;
+		int cantidadMovimiento;
+
+		if ("ENTRADA".equals(tipo) || "DEVOLUCION".equals(tipo)) {
+			if (cantidadBase <= 0) {
+				return false;
+			}
+			stockNuevo = stockAnterior + cantidadBase;
+			cantidadMovimiento = cantidadBase;
+		} else if ("SALIDA".equals(tipo) || "VENTA".equals(tipo)) {
+			if (cantidadBase <= 0 || cantidadBase > stockAnterior) {
+				return false;
+			}
+			stockNuevo = stockAnterior - cantidadBase;
+			cantidadMovimiento = cantidadBase;
+		} else if ("AJUSTE".equals(tipo)) {
+			if (cantidadBase < 0) {
+				return false;
+			}
+			stockNuevo = cantidadBase;
+			cantidadMovimiento = Math.abs(stockNuevo - stockAnterior);
+		} else {
+			return false;
+		}
+
+		boolean actualizado = baseDatos.ejecutarActualizacion(
+				"UPDATE insumos SET stock_actual = ? WHERE id_insumo = ?", stockNuevo, idInsumo);
+		if (!actualizado) {
+			return false;
+		}
+
+		String motivoFinal = (motivo == null || motivo.trim().isEmpty()) ? tipo : motivo.trim();
+		int idUsuario = obtenerIdUsuarioPorDefecto();
+		Timestamp ahora = Timestamp.valueOf(LocalDateTime.now());
+		int idMov = baseDatos.insertarYObtenerId("movimientos_insumos",
+				"id_insumo, id_usuario, tipo_movimiento, cantidad, stock_anterior, stock_nuevo, motivo, fecha_movimiento",
+				new Object[] { idInsumo, idUsuario, tipo, cantidadMovimiento, stockAnterior, stockNuevo, motivoFinal,
+						ahora });
+		if (sincronizar && idMov > 0) {
+			sincronizarDisponibilidadProductosConReceta();
+		}
+		return idMov > 0;
+	}
+
+	public boolean actualizarStockMinimoInsumo(int idInsumo, int stockMinimoBase) {
+		if (idInsumo <= 0 || stockMinimoBase < 0) {
+			return false;
+		}
+		return baseDatos.ejecutarActualizacion("UPDATE insumos SET stock_minimo = ? WHERE id_insumo = ?",
+				stockMinimoBase, idInsumo);
+	}
+
+	public List<MovimientoInsumo> listarMovimientosInsumos(LocalDate fecha, String tipoFiltro, String textoInsumo) {
+		List<MovimientoInsumo> lista = new ArrayList<>();
+		StringBuilder sql = new StringBuilder(
+				"SELECT m.id_movimiento, m.id_insumo, i.nombre, i.unidad_base, m.id_usuario, m.tipo_movimiento, m.cantidad, m.stock_anterior, m.stock_nuevo, m.motivo, m.fecha_movimiento "
+						+ "FROM movimientos_insumos m INNER JOIN insumos i ON m.id_insumo = i.id_insumo WHERE 1 = 1");
+		List<Object> params = new ArrayList<>();
+
+		if (fecha != null) {
+			Timestamp inicio = Timestamp.valueOf(fecha.atStartOfDay());
+			Timestamp fin = Timestamp.valueOf(fecha.plusDays(1).atStartOfDay());
+			sql.append(" AND m.fecha_movimiento >= ? AND m.fecha_movimiento < ?");
+			params.add(inicio);
+			params.add(fin);
+		}
+		if (tipoFiltro != null && !tipoFiltro.trim().isEmpty() && !"Todos".equalsIgnoreCase(tipoFiltro.trim())) {
+			sql.append(" AND m.tipo_movimiento = ?");
+			params.add(tipoFiltro.trim().toUpperCase());
+		}
+		if (textoInsumo != null && !textoInsumo.trim().isEmpty()) {
+			String filtro = "%" + textoInsumo.trim().toLowerCase() + "%";
+			sql.append(" AND (LOWER(i.nombre) LIKE ? OR LOWER(i.sku) LIKE ?)");
+			params.add(filtro);
+			params.add(filtro);
+		}
+		sql.append(" ORDER BY m.id_movimiento DESC");
+
+		ArrayList<String[]> filas = baseDatos.consultarSql(sql.toString(), params.toArray());
+		for (String[] f : filas) {
+			lista.add(new MovimientoInsumo(parseInt(f[0]), parseInt(f[1]), f[2], f[3], parseInt(f[4]), f[5],
+					parseInt(f[6]), parseInt(f[7]), parseInt(f[8]), f[9], f[10]));
+		}
+		return lista;
+	}
+
+	public List<Producto> listarProductosDirectosActivos() {
+		Set<Integer> idsConReceta = listarIdsProductosConReceta();
+		List<Producto> resultado = new ArrayList<>();
+		for (Producto p : listarProductosActivos()) {
+			if (!idsConReceta.contains(p.getId())) {
+				resultado.add(p);
+			}
+		}
+		return resultado;
+	}
+
+	public Set<Integer> listarIdsProductosConReceta() {
+		Set<Integer> ids = new HashSet<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql("SELECT DISTINCT id_producto FROM receta_insumos");
+		for (String[] f : filas) {
+			ids.add(parseInt(f[0]));
+		}
+		return ids;
+	}
+
+	public Map<Integer, List<RecetaInsumo>> listarMapaRecetas() {
+		Map<Integer, List<RecetaInsumo>> mapa = new HashMap<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT r.id_receta, r.id_producto, r.id_insumo, i.nombre, i.unidad_base, r.cantidad_grande, r.cantidad_familiar, r.cantidad_jumbo, r.cantidad_unica, r.es_opcional, r.palabras_exclusion, r.tipo_rol "
+						+ "FROM receta_insumos r INNER JOIN insumos i ON r.id_insumo = i.id_insumo ORDER BY r.id_producto, r.id_receta");
+		for (String[] f : filas) {
+			RecetaInsumo rec = new RecetaInsumo(parseInt(f[0]), parseInt(f[1]), parseInt(f[2]), f[3], f[4],
+					parseInt(f[5]), parseInt(f[6]), parseInt(f[7]), parseInt(f[8]), parseBoolean(f[9]), f[10], f[11]);
+			mapa.computeIfAbsent(rec.getIdProducto(), k -> new ArrayList<>()).add(rec);
+		}
+		return mapa;
+	}
+
+	public Map<Integer, Integer> calcularConsumoDetalle(DetalleVenta detalle,
+			Map<Integer, List<RecetaInsumo>> mapaRecetas, List<Insumo> todosInsumos) {
+		Map<Integer, Integer> consumo = new LinkedHashMap<>();
+		if (detalle == null || detalle.getCantidad() <= 0) {
+			return consumo;
+		}
+		List<RecetaInsumo> receta = mapaRecetas.get(detalle.getIdProducto());
+		if (receta == null || receta.isEmpty()) {
+			return consumo;
+		}
+
+		String notas = normalizarTexto(detalle.getNotasCocina());
+		String extras = normalizarTexto(detalle.getExtrasDescripcion());
+		String tamano = detalle.getTamano();
+
+		for (RecetaInsumo r : receta) {
+			int base = r.getCantidadPorTamano(tamano);
+			if (base <= 0) {
+				continue;
+			}
+
+			int unitario = base;
+			if (r.isOpcional() && contieneAlgunaExclusion(notas, r.getPalabrasExclusion())) {
+				unitario = 0;
+			}
+
+			String rol = r.getTipoRol() == null ? "" : r.getTipoRol().trim().toUpperCase();
+			if (unitario > 0 && "SALSA_PIZZA".equals(rol)) {
+				if (notas.contains("menos salsa") || notas.contains("poca salsa")) {
+					unitario = Math.max(1, (int) Math.round(unitario * 0.5));
+				} else if (notas.contains("extra salsa") || notas.contains("salsa extra")) {
+					unitario = (int) Math.round(unitario * 1.5);
+				}
+			} else if (unitario > 0 && "SALSA_BONELESS".equals(rol)) {
+				if (notas.contains("sin salsa")) {
+					unitario = 0;
+				} else if (notas.contains("poca salsa") || notas.contains("menos salsa")) {
+					unitario = 50;
+				} else if (notas.contains("salsa extra") || notas.contains("extra salsa")) {
+					unitario = 140;
+				}
+			}
+
+			if ("QUESO".equals(rol) && !notas.contains("sin queso")) {
+				if (extras.contains("extra queso")) {
+					unitario += cantidadExtraPorTamano(tamano, 80, 110, 140);
+				}
+				if (extras.contains("orilla rellena") && detalle.getIdProducto() != 412) {
+					unitario += cantidadExtraPorTamano(tamano, 120, 150, 180);
+				}
+			}
+
+			if (unitario > 0) {
+				consumo.merge(r.getIdInsumo(), unitario * detalle.getCantidad(), Integer::sum);
+			}
+		}
+
+		if (extras.contains("ingrediente extra (")) {
+			int ini = extras.indexOf("ingrediente extra (") + "ingrediente extra (".length();
+			int fin = extras.indexOf(')', ini);
+			String nombreExtra = fin > ini ? extras.substring(ini, fin).trim() : "";
+			if (!nombreExtra.isEmpty()) {
+				for (Insumo ins : todosInsumos) {
+					String nomIns = normalizarTexto(ins.getNombre());
+					if (ins.isActivo() && (nomIns.contains(nombreExtra) || nombreExtra.contains(nomIns))) {
+						int extraQty = cantidadExtraPorTamano(tamano, 60, 80, 100) * detalle.getCantidad();
+						consumo.merge(ins.getId(), extraQty, Integer::sum);
+						break;
+					}
+				}
+			}
+		}
+
+		return consumo;
+	}
+
+	public Map<Integer, Integer> calcularConsumoLista(List<DetalleVenta> detalles,
+			Map<Integer, List<RecetaInsumo>> mapaRecetas, List<Insumo> todosInsumos) {
+		Map<Integer, Integer> total = new LinkedHashMap<>();
+		if (detalles == null) {
+			return total;
+		}
+		for (DetalleVenta d : detalles) {
+			Map<Integer, Integer> linea = calcularConsumoDetalle(d, mapaRecetas, todosInsumos);
+			for (Map.Entry<Integer, Integer> e : linea.entrySet()) {
+				total.merge(e.getKey(), e.getValue(), Integer::sum);
+			}
+		}
+		return total;
+	}
+
+	public String verificarDisponibilidadParaCarrito(List<DetalleVenta> detalles) {
+		if (detalles == null || detalles.isEmpty()) {
+			return null;
+		}
+		Map<Integer, List<RecetaInsumo>> mapaRecetas = listarMapaRecetas();
+		List<Insumo> todosInsumos = listarInsumos(false);
+		Map<Integer, Insumo> mapaInsumos = new HashMap<>();
+		for (Insumo ins : todosInsumos) {
+			mapaInsumos.put(ins.getId(), ins);
+		}
+
+		Map<Integer, Integer> insumosReq = calcularConsumoLista(detalles, mapaRecetas, todosInsumos);
+		for (Map.Entry<Integer, Integer> e : insumosReq.entrySet()) {
+			Insumo ins = mapaInsumos.get(e.getKey());
+			if (ins == null || !ins.isActivo() || ins.getStockActual() < e.getValue()) {
+				String nom = ins != null ? ins.getNombre() : "Insumo #" + e.getKey();
+				String disp = ins != null ? ins.formatearStockPresentacion() : "0";
+				String req = ins != null ? ins.formatearCantidad(e.getValue()) : String.valueOf(e.getValue());
+				return "Ingrediente insuficiente: " + nom + " (disponible " + disp + ", requerido " + req + ").";
+			}
+		}
+
+		Map<Integer, Integer> directosReq = new HashMap<>();
+		for (DetalleVenta d : detalles) {
+			if (!mapaRecetas.containsKey(d.getIdProducto())) {
+				directosReq.merge(d.getIdProducto(), d.getCantidad(), Integer::sum);
+			}
+		}
+		for (Map.Entry<Integer, Integer> e : directosReq.entrySet()) {
+			Producto prod = buscarPorId(e.getKey());
+			if (prod == null || !prod.isActivo() || prod.getStockActual() < e.getValue()) {
+				String nom = prod != null ? prod.getNombre() : "Producto #" + e.getKey();
+				return "Stock insuficiente para " + nom + ".";
+			}
+		}
+		return null;
+	}
+
+	public int calcularDisponibilidadProducto(int idProducto, String tamano, Map<Integer, Integer> insumosReservados,
+			Map<Integer, Insumo> mapaInsumos, Map<Integer, List<RecetaInsumo>> mapaRecetas) {
+		List<RecetaInsumo> receta = mapaRecetas.get(idProducto);
+		if (receta == null || receta.isEmpty()) {
+			Producto prod = buscarPorId(idProducto);
+			return prod != null ? Math.max(0, prod.getStockActual()) : 0;
+		}
+		int minUnidades = Integer.MAX_VALUE;
+		for (RecetaInsumo r : receta) {
+			int req = r.getCantidadPorTamano(tamano);
+			if (req <= 0) {
+				continue;
+			}
+			Insumo ins = mapaInsumos.get(r.getIdInsumo());
+			if (ins == null || !ins.isActivo()) {
+				return 0;
+			}
+			int reservado = insumosReservados != null ? insumosReservados.getOrDefault(ins.getId(), 0) : 0;
+			int disponible = Math.max(0, ins.getStockActual() - reservado);
+			minUnidades = Math.min(minUnidades, disponible / req);
+		}
+		return minUnidades == Integer.MAX_VALUE ? 0 : minUnidades;
+	}
+
+	public void sincronizarDisponibilidadProductosConReceta() {
+		Map<Integer, List<RecetaInsumo>> mapaRecetas = listarMapaRecetas();
+		if (mapaRecetas.isEmpty()) {
+			return;
+		}
+		Map<Integer, Insumo> mapaInsumos = new HashMap<>();
+		for (Insumo ins : listarInsumos(false)) {
+			mapaInsumos.put(ins.getId(), ins);
+		}
+		for (Integer idProd : mapaRecetas.keySet()) {
+			int disp = calcularDisponibilidadProducto(idProd, "Grande", Map.of(), mapaInsumos, mapaRecetas);
+			baseDatos.ejecutarActualizacion("UPDATE productos SET stock_actual = ? WHERE id_producto = ?", disp, idProd);
+		}
+	}
+
 	// ==================== UTILIDADES PRIVADAS ====================
 
 	private Producto mapearProducto(String[] f) {
 		return new Producto(parseInt(f[0]), f[1], f[2], f[3], parseInt(f[4]), parseDouble(f[5]), parseDouble(f[6]),
 				parseInt(f[7]), parseInt(f[8]), f[9], f[10], parseBoolean(f[11]));
+	}
+
+	private Insumo mapearInsumo(String[] f) {
+		return new Insumo(parseInt(f[0]), f[1], f[2], f[3], f[4], f[5], parseInt(f[6]), parseInt(f[7]),
+				parseInt(f[8]), parseBoolean(f[9]));
+	}
+
+	private DetalleVenta buscarDetalleVentaPorProducto(List<DetalleVenta> detalles, int idProducto) {
+		for (DetalleVenta d : detalles) {
+			if (d.getIdProducto() == idProducto) {
+				return d;
+			}
+		}
+		return null;
+	}
+
+	private int cantidadExtraPorTamano(String tamano, int grande, int familiar, int jumbo) {
+		if (tamano != null) {
+			String t = tamano.trim().toLowerCase();
+			if (t.contains("familiar")) {
+				return familiar;
+			}
+			if (t.contains("jumbo")) {
+				return jumbo;
+			}
+		}
+		return grande;
+	}
+
+	private boolean contieneAlgunaExclusion(String notasNormalizadas, String palabrasExclusion) {
+		if (notasNormalizadas == null || notasNormalizadas.isEmpty() || palabrasExclusion == null
+				|| palabrasExclusion.trim().isEmpty()) {
+			return false;
+		}
+		for (String token : palabrasExclusion.split(",")) {
+			String limpio = normalizarTexto(token);
+			if (!limpio.isEmpty() && notasNormalizadas.contains(limpio)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private String normalizarTexto(String texto) {
+		if (texto == null) {
+			return "";
+		}
+		String sinAcentos = Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+		return sinAcentos.trim().toLowerCase();
 	}
 
 	private int parseInt(String val) {

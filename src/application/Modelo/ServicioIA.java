@@ -235,6 +235,7 @@ public class ServicioIA {
 	private String construirContextoNegocio(MDatos datos) {
 		List<Producto> activos = datos.listarProductosActivos();
 		List<Producto> stockBajo = datos.listarProductosStockBajo();
+		List<Insumo> insumosBajos = datos.listarInsumosStockBajo();
 		List<Venta> ventas = datos.listarVentas(null, null);
 		List<Devolucion> devoluciones = datos.listarDevoluciones(null, null);
 		List<String[]> topProductos = datos.obtenerTopProductosVendidos(5);
@@ -275,6 +276,16 @@ public class ServicioIA {
 				devoluciones.size(), totalDevuelto, Math.max(0.0, ingresosBrutos - totalDevuelto)));
 		sb.append("- Turno actual: ").append(turno != null ? "ABIERTO (" + turno.getCajero() + ")" : "CERRADO").append("\n");
 
+		sb.append("- Insumos/ingredientes en alerta de inventario bajo:\n");
+		if (insumosBajos.isEmpty()) {
+			sb.append("  Ninguno (todos arriba del minimo).\n");
+		} else {
+			for (Insumo ins : insumosBajos) {
+				sb.append(String.format(Locale.US, "  * %s: actual %s / minimo %s\n", ins.getNombre(),
+						ins.formatearStockPresentacion(), ins.formatearMinimoPresentacion()));
+			}
+		}
+
 		sb.append("- Productos en alerta de inventario bajo:\n");
 		if (stockBajo.isEmpty()) {
 			sb.append("  Ninguno (todos arriba del minimo).\n");
@@ -310,6 +321,7 @@ public class ServicioIA {
 		List<Venta> ventas = datos.listarVentas(null, null);
 		List<Devolucion> devoluciones = datos.listarDevoluciones(null, null);
 		List<Producto> stockBajo = datos.listarProductosStockBajo();
+		List<Insumo> insumosBajos = datos.listarInsumosStockBajo();
 		List<String[]> top = datos.obtenerTopProductosVendidos(3);
 
 		int validas = 0;
@@ -346,29 +358,45 @@ public class ServicioIA {
 			}
 		}
 		sb.append("\nAlertas operativas: ");
-		sb.append(stockBajo.isEmpty() ? "Inventario saludable."
-				: stockBajo.size() + " producto(s) requieren reabastecimiento.");
+		sb.append((stockBajo.isEmpty() && insumosBajos.isEmpty()) ? "Inventario saludable."
+				: insumosBajos.size() + " insumo(s) y " + stockBajo.size() + " producto(s) requieren reabastecimiento.");
 		return sb.toString();
 	}
 
 	private String construirReabastecimientoJava(MDatos datos) {
-		List<Producto> bajos = datos.listarProductosStockBajo();
-		List<Producto> activos = datos.listarProductosActivos();
+		List<Insumo> insumosBajos = datos.listarInsumosStockBajo();
+		List<Producto> bajos = datos.listarProductosDirectosActivos().stream().filter(Producto::isStockBajo).toList();
+		List<Insumo> insumosActivos = datos.listarInsumos(true);
+		List<Producto> directosActivos = datos.listarProductosDirectosActivos();
 		StringBuilder sb = new StringBuilder();
 		sb.append("REABASTECIMIENTO SUGERIDO E INVENTARIO\n");
 		sb.append("----------------------------------------\n");
-		if (bajos.isEmpty()) {
-			sb.append("Todos los productos activos (" + activos.size() + ") estan arriba de su stock minimo.\n");
-			sb.append("Sugerencia preventiva: revisar existencias antes del fin de semana en pizzas clasicas, boneless y aderezos.");
+		if (insumosBajos.isEmpty() && bajos.isEmpty()) {
+			sb.append("Todos los insumos (" + insumosActivos.size() + ") y productos directos (" + directosActivos.size()
+					+ ") estan arriba de su stock minimo.\n");
+			sb.append("Sugerencia preventiva: revisar existencias antes del fin de semana en pepperoni, queso, boneless y aderezos.");
 			return sb.toString();
 		}
-		sb.append("Prioridad alta (stock igual o menor al minimo):\n");
-		for (Producto p : bajos) {
-			int meta = Math.max(p.getStockMinimo() * 2, p.getStockMinimo() + 15);
-			int pedir = Math.max(1, meta - p.getStockActual());
-			sb.append(String.format("- %s: actual %d / min %d -> Sugerido pedir %d %s\n", p.getNombre(),
-					p.getStockActual(), p.getStockMinimo(), pedir,
-					p.getUnidadMedida() == null ? "pza" : p.getUnidadMedida()));
+		if (!insumosBajos.isEmpty()) {
+			sb.append("Ingredientes e insumos en prioridad alta:\n");
+			for (Insumo ins : insumosBajos) {
+				int meta = Math.max(ins.getStockMinimo() * 2, ins.getStockMinimo() + ins.getFactorConversion());
+				int pedir = Math.max(1, meta - ins.getStockActual());
+				sb.append(String.format("- %s: actual %s / min %s -> Sugerido pedir %s\n", ins.getNombre(),
+						ins.formatearStockPresentacion(), ins.formatearMinimoPresentacion(),
+						ins.formatearCantidad(pedir)));
+			}
+			sb.append("\n");
+		}
+		if (!bajos.isEmpty()) {
+			sb.append("Productos directos en prioridad alta:\n");
+			for (Producto p : bajos) {
+				int meta = Math.max(p.getStockMinimo() * 2, p.getStockMinimo() + 15);
+				int pedir = Math.max(1, meta - p.getStockActual());
+				sb.append(String.format("- %s: actual %d / min %d -> Sugerido pedir %d %s\n", p.getNombre(),
+						p.getStockActual(), p.getStockMinimo(), pedir,
+						p.getUnidadMedida() == null ? "pza" : p.getUnidadMedida()));
+			}
 		}
 		return sb.toString();
 	}

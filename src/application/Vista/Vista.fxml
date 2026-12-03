@@ -940,7 +940,7 @@
                   <VBox spacing="3.0" styleClass="module-header, hdr-inventario">
                      <children>
                         <Label styleClass="page-title" text="Gestión de Inventario" />
-                        <Label styleClass="page-desc" text="Consulta existencias, registra entradas, salidas o ajustes de stock y monitorea alertas de inventario bajo." wrapText="true" />
+                        <Label styleClass="page-desc" text="Controla ingredientes de pizzas (kg/g), boneless (órdenes) y salsas (L/ml), además de productos directos y alertas de bajo stock." wrapText="true" />
                      </children>
                   </VBox>
                   <Label fx:id="lblInvAlertaStockBajo" maxWidth="1.7976931348623157E308" styleClass="ok-banner" text="Verificando niveles de inventario..." wrapText="true" />
@@ -948,7 +948,7 @@
                      <children>
                         <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label styleClass="stat-label" text="PRODUCTOS ACTIVOS" />
+                              <Label styleClass="stat-label" text="INSUMOS + DIRECTOS" />
                               <Label fx:id="lblInvTotalProductos" styleClass="stat-value" text="0" />
                            </children>
                         </VBox>
@@ -960,7 +960,7 @@
                         </VBox>
                         <VBox spacing="4.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
                            <children>
-                              <Label styleClass="stat-label" text="UNIDADES EN EXISTENCIA" />
+                              <Label styleClass="stat-label" text="UNIDADES DIRECTAS" />
                               <Label fx:id="lblInvTotalUnidades" styleClass="stat-value" text="0" />
                            </children>
                         </VBox>
@@ -968,7 +968,69 @@
                   </HBox>
                   <TabPane fx:id="tabPaneInventario" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                      <tabs>
-                        <Tab text="Existencias y Movimientos">
+                        <Tab text="Ingredientes e Insumos (Pizzas / Boneless)">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                       <children>
+                                          <TextField fx:id="txtInsBuscar" prefWidth="240.0" promptText="Buscar ingrediente, salsa o SKU..." />
+                                          <ComboBox fx:id="cmbInsCategoria" prefWidth="200.0" promptText="Todos los insumos" />
+                                          <CheckBox fx:id="chkInsSoloStockBajo" text="Solo stock bajo" />
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnInsRefrescar" styleClass="btn-secondary" text="Refrescar" />
+                                       </children>
+                                    </HBox>
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <TableView fx:id="tblInsExistencias" HBox.hgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colInsSku" prefWidth="72.0" text="SKU" />
+                                                <TableColumn fx:id="colInsNombre" prefWidth="175.0" text="Ingrediente / Insumo" />
+                                                <TableColumn fx:id="colInsCategoria" prefWidth="125.0" text="Categoría" />
+                                                <TableColumn fx:id="colInsStock" prefWidth="135.0" text="Stock Actual" />
+                                                <TableColumn fx:id="colInsMinimo" prefWidth="125.0" text="Mínimo" />
+                                                <TableColumn fx:id="colInsEstado" prefWidth="95.0" text="Estado" />
+                                             </columns>
+                                          </TableView>
+                                          <VBox prefWidth="340.0" spacing="9.0" styleClass="form-card">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Movimiento de Insumo" />
+                                                <Label fx:id="lblInsSeleccionado" styleClass="field-label" text="Selecciona un insumo de la tabla" wrapText="true" />
+                                                <Label fx:id="lblInsStockInfo" styleClass="page-desc" text="Stock actual: — | Mínimo: —" wrapText="true" />
+                                                <Label styleClass="field-label" text="Tipo de movimiento" />
+                                                <ComboBox fx:id="cmbInsTipoMovimiento" maxWidth="1.7976931348623157E308" />
+                                                <Label fx:id="lblInsTipoAyuda" styleClass="page-desc" text="ENTRADA suma cantidad al stock actual." wrapText="true" />
+                                                <Label styleClass="field-label" text="Cantidad / Nuevo stock" />
+                                                <HBox spacing="8.0">
+                                                   <children>
+                                                      <TextField fx:id="txtInsCantidad" promptText="Ej. 5 o 500" HBox.hgrow="ALWAYS" />
+                                                      <ComboBox fx:id="cmbInsUnidadEntrada" prefWidth="120.0" />
+                                                   </children>
+                                                </HBox>
+                                                <Label styleClass="field-label" text="Motivo" />
+                                                <TextField fx:id="txtInsMotivo" promptText="Ej. Compra en kg/L, ajuste de báscula" />
+                                                <Button fx:id="btnInsAplicarMovimiento" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Aplicar Movimiento" />
+                                                <Separator />
+                                                <Label styleClass="section-subtitle" text="Actualizar Stock Mínimo (g / ml / orden)" />
+                                                <HBox spacing="8.0">
+                                                   <children>
+                                                      <TextField fx:id="txtInsNuevoStockMinimo" promptText="Mínimo base" HBox.hgrow="ALWAYS" />
+                                                      <Button fx:id="btnInsActualizarMinimo" styleClass="btn-secondary" text="Guardar Mínimo" />
+                                                   </children>
+                                                </HBox>
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
+                        <Tab text="Productos Directos (Bebidas, Papas, Aderezos)">
                            <content>
                               <VBox spacing="10.0">
                                  <padding>
@@ -988,13 +1050,13 @@
                                        <children>
                                           <TableView fx:id="tblInvExistencias" HBox.hgrow="ALWAYS">
                                              <columns>
-                                                <TableColumn fx:id="colInvSku" prefWidth="90.0" text="SKU" />
-                                                <TableColumn fx:id="colInvNombre" prefWidth="185.0" text="Producto" />
-                                                <TableColumn fx:id="colInvSubcategoria" prefWidth="145.0" text="Subcategoría" />
-                                                <TableColumn fx:id="colInvStockActual" prefWidth="90.0" text="Stock" />
-                                                <TableColumn fx:id="colInvStockMinimo" prefWidth="90.0" text="Mínimo" />
-                                                <TableColumn fx:id="colInvUnidad" prefWidth="80.0" text="Unidad" />
-                                                <TableColumn fx:id="colInvEstado" prefWidth="110.0" text="Estado" />
+                                                <TableColumn fx:id="colInvSku" prefWidth="78.0" text="SKU" />
+                                                <TableColumn fx:id="colInvNombre" prefWidth="165.0" text="Producto" />
+                                                <TableColumn fx:id="colInvSubcategoria" prefWidth="125.0" text="Subcategoría" />
+                                                <TableColumn fx:id="colInvStockActual" prefWidth="68.0" text="Stock" />
+                                                <TableColumn fx:id="colInvStockMinimo" prefWidth="68.0" text="Mínimo" />
+                                                <TableColumn fx:id="colInvUnidad" prefWidth="75.0" text="Unidad" />
+                                                <TableColumn fx:id="colInvEstado" prefWidth="95.0" text="Estado" />
                                              </columns>
                                           </TableView>
                                           <VBox prefWidth="340.0" spacing="10.0" styleClass="form-card">
