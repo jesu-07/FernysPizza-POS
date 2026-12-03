@@ -115,8 +115,10 @@ public class CPrincipal {
 	private final ObservableList<Insumo> listaInsumosExistencias = FXCollections.observableArrayList();
 	private final ObservableList<Producto> listaInventarioExistencias = FXCollections.observableArrayList();
 	private final ObservableList<MovimientoInventario> listaMovimientosInventario = FXCollections.observableArrayList();
+	private final ObservableList<RecetaInsumo> listaRecetasProducto = FXCollections.observableArrayList();
 	private Insumo insumoSeleccionado;
 	private Producto productoInventarioSeleccionado;
+	private RecetaInsumo recetaSeleccionada;
 
 	private final ObservableList<DetalleVenta> listaCarrito = FXCollections.observableArrayList();
 	private final ObservableList<Venta> listaHistorialVentas = FXCollections.observableArrayList();
@@ -214,6 +216,7 @@ public class CPrincipal {
 			cargarCategoriasInventario();
 			cargarInventario();
 			cargarMovimientosInventario();
+			cargarProductosConReceta();
 		} else if (indiceActivo == 7) {
 			sincronizarEstadoTurno();
 			cargarHistorialCortes();
@@ -1335,6 +1338,7 @@ public class CPrincipal {
 	private void inicializarModuloInventario() {
 		configurarTablaInsumos();
 		configurarTablasInventario();
+		configurarTablaRecetas();
 
 		vista.getCmbInsCategoria().setItems(FXCollections.observableArrayList("Todos", "Ingrediente Pizza",
 				"Base Boneless", "Salsa Boneless"));
@@ -1393,10 +1397,28 @@ public class CPrincipal {
 			cargarMovimientosInventario();
 		});
 
+		vista.getCmbRecProducto().setConverter(new javafx.util.StringConverter<>() {
+			@Override
+			public String toString(Producto p) {
+				return p == null ? "" : p.getNombre() + " (" + textoSeguro(p.getSku()) + ")";
+			}
+
+			@Override
+			public Producto fromString(String s) {
+				return null;
+			}
+		});
+		vista.getCmbRecProducto().setOnAction(e -> cargarRecetaProductoSeleccionado());
+		vista.getBtnRecRefrescar().setOnAction(e -> cargarProductosConReceta());
+		vista.getTblRecetas().getSelectionModel().selectedItemProperty()
+				.addListener((obs, oldSel, newSel) -> seleccionarReceta(newSel));
+		vista.getBtnRecGuardar().setOnAction(e -> guardarMedidasReceta());
+
 		cargarInsumos();
 		cargarCategoriasInventario();
 		cargarInventario();
 		cargarMovimientosInventario();
+		cargarProductosConReceta();
 	}
 
 	private void configurarTablaInsumos() {
@@ -1849,6 +1871,104 @@ public class CPrincipal {
 			return "AGOTADO";
 		}
 		return p.isStockBajo() ? "STOCK BAJO" : "OK";
+	}
+
+	private void configurarTablaRecetas() {
+		vista.getColRecInsumo()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getNombreInsumo())));
+		vista.getColRecUnidad()
+				.setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getUnidadBase())));
+		vista.getColRecGrande().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadGrande()));
+		vista.getColRecFamiliar()
+				.setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadFamiliar()));
+		vista.getColRecJumbo().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadJumbo()));
+		vista.getColRecUnica().setCellValueFactory(c -> new SimpleIntegerProperty(c.getValue().getCantidadUnica()));
+		vista.getColRecRol().setCellValueFactory(c -> new SimpleStringProperty(textoSeguro(c.getValue().getTipoRol())));
+		vista.getTblRecetas().setItems(listaRecetasProducto);
+	}
+
+	private void cargarProductosConReceta() {
+		Producto sel = vista.getCmbRecProducto().getValue();
+		int idSel = sel != null ? sel.getId() : 0;
+		List<Producto> lista = datos.listarProductosConReceta();
+		vista.getCmbRecProducto().setItems(FXCollections.observableArrayList(lista));
+		if (!lista.isEmpty()) {
+			Producto restaurar = lista.get(0);
+			for (Producto p : lista) {
+				if (p.getId() == idSel) {
+					restaurar = p;
+					break;
+				}
+			}
+			vista.getCmbRecProducto().setValue(restaurar);
+			cargarRecetaProductoSeleccionado();
+		} else {
+			listaRecetasProducto.clear();
+			seleccionarReceta(null);
+		}
+	}
+
+	private void cargarRecetaProductoSeleccionado() {
+		Producto sel = vista.getCmbRecProducto().getValue();
+		if (sel == null) {
+			listaRecetasProducto.clear();
+			vista.getLblRecResumen().setText("Selecciona un producto para ver sus ingredientes.");
+			seleccionarReceta(null);
+			return;
+		}
+		List<RecetaInsumo> filas = datos.listarRecetasPorProducto(sel.getId());
+		listaRecetasProducto.setAll(filas);
+		vista.getLblRecResumen().setText(
+				filas.size() + " ingrediente(s)/insumo(s) | Disp. estimada actual: " + sel.getStockActual());
+		if (!filas.isEmpty()) {
+			vista.getTblRecetas().getSelectionModel().select(0);
+		} else {
+			seleccionarReceta(null);
+		}
+	}
+
+	private void seleccionarReceta(RecetaInsumo rec) {
+		recetaSeleccionada = rec;
+		if (rec == null) {
+			vista.getLblRecInsumoSel().setText("Selecciona un ingrediente de la tabla");
+			vista.getTxtRecGrande().clear();
+			vista.getTxtRecFamiliar().clear();
+			vista.getTxtRecJumbo().clear();
+			vista.getTxtRecUnica().clear();
+			return;
+		}
+		vista.getLblRecInsumoSel()
+				.setText(rec.getNombreInsumo() + " (" + textoSeguro(rec.getUnidadBase()) + ")");
+		vista.getTxtRecGrande().setText(String.valueOf(rec.getCantidadGrande()));
+		vista.getTxtRecFamiliar().setText(String.valueOf(rec.getCantidadFamiliar()));
+		vista.getTxtRecJumbo().setText(String.valueOf(rec.getCantidadJumbo()));
+		vista.getTxtRecUnica().setText(String.valueOf(rec.getCantidadUnica()));
+	}
+
+	private void guardarMedidasReceta() {
+		if (recetaSeleccionada == null) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Ingrediente requerido",
+					"Selecciona un ingrediente de la tabla de recetas.");
+			return;
+		}
+		int g = parseInt(vista.getTxtRecGrande().getText(), -1);
+		int f = parseInt(vista.getTxtRecFamiliar().getText(), -1);
+		int j = parseInt(vista.getTxtRecJumbo().getText(), -1);
+		int u = parseInt(vista.getTxtRecUnica().getText(), -1);
+		if (g < 0 || f < 0 || j < 0 || u < 0) {
+			mostrarAlerta(Alert.AlertType.WARNING, "Dato inválido",
+					"Todas las cantidades deben ser números enteros mayores o iguales a 0.");
+			return;
+		}
+		if (!datos.actualizarCantidadesReceta(recetaSeleccionada.getId(), g, f, j, u)) {
+			mostrarAlerta(Alert.AlertType.ERROR, "Error", "No se pudo guardar la receta en Access.");
+			return;
+		}
+		cargarProductosConReceta();
+		cargarCatalogoPos();
+		cargarInsumos();
+		mostrarAlerta(Alert.AlertType.INFORMATION, "Receta actualizada",
+				"Se guardaron las medidas para " + recetaSeleccionada.getNombreInsumo() + ".");
 	}
 
 	// ==================== MODULO VENTAS ====================
