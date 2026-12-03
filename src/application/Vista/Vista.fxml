@@ -1120,6 +1120,55 @@
                               </VBox>
                            </content>
                         </Tab>
+                        <Tab text="Recetas por Producto (g / ml)">
+                           <content>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                       <children>
+                                          <Label styleClass="field-label" text="Pizza o Boneless:" />
+                                          <ComboBox fx:id="cmbRecProducto" prefWidth="260.0" />
+                                          <Label fx:id="lblRecResumen" styleClass="page-desc" text="Selecciona un producto para ver los gramos o mililitros por tamaño." HBox.hgrow="ALWAYS" wrapText="true" />
+                                          <Button fx:id="btnRecRefrescar" styleClass="btn-secondary" text="Refrescar" />
+                                       </children>
+                                    </HBox>
+                                    <HBox spacing="14.0" VBox.vgrow="ALWAYS">
+                                       <children>
+                                          <TableView fx:id="tblRecetas" HBox.hgrow="ALWAYS">
+                                             <columns>
+                                                <TableColumn fx:id="colRecInsumo" prefWidth="185.0" text="Ingrediente / Insumo" />
+                                                <TableColumn fx:id="colRecUnidad" prefWidth="65.0" text="Unidad" />
+                                                <TableColumn fx:id="colRecGrande" prefWidth="85.0" text="Grande" />
+                                                <TableColumn fx:id="colRecFamiliar" prefWidth="85.0" text="Familiar" />
+                                                <TableColumn fx:id="colRecJumbo" prefWidth="85.0" text="Jumbo" />
+                                                <TableColumn fx:id="colRecUnica" prefWidth="110.0" text="Único (Boneless)" />
+                                                <TableColumn fx:id="colRecRol" prefWidth="110.0" text="Rol" />
+                                             </columns>
+                                          </TableView>
+                                          <VBox prefWidth="310.0" spacing="9.0" styleClass="form-card">
+                                             <children>
+                                                <Label styleClass="section-subtitle" text="Editar Gramaje / Medida" />
+                                                <Label fx:id="lblRecInsumoSel" styleClass="field-label" text="Selecciona un ingrediente de la tabla" wrapText="true" />
+                                                <Label styleClass="field-label" text="Cantidad Grande (g)" />
+                                                <TextField fx:id="txtRecGrande" promptText="0" />
+                                                <Label styleClass="field-label" text="Cantidad Familiar (g)" />
+                                                <TextField fx:id="txtRecFamiliar" promptText="0" />
+                                                <Label styleClass="field-label" text="Cantidad Jumbo (g)" />
+                                                <TextField fx:id="txtRecJumbo" promptText="0" />
+                                                <Label styleClass="field-label" text="Cantidad Único (ml / orden)" />
+                                                <TextField fx:id="txtRecUnica" promptText="0" />
+                                                <Button fx:id="btnRecGuardar" maxWidth="1.7976931348623157E308" styleClass="btn-primary" text="Guardar Medidas" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </content>
+                        </Tab>
                      </tabs>
                   </TabPane>
                </children>

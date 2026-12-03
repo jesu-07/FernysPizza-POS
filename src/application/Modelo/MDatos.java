@@ -1267,6 +1267,44 @@ public class MDatos implements GestionDatos<Producto> {
 		return ids;
 	}
 
+	public List<Producto> listarProductosConReceta() {
+		Set<Integer> ids = listarIdsProductosConReceta();
+		List<Producto> lista = new ArrayList<>();
+		for (Producto p : listarProductosActivos()) {
+			if (ids.contains(p.getId())) {
+				lista.add(p);
+			}
+		}
+		lista.sort((a, b) -> Integer.compare(a.getId(), b.getId()));
+		return lista;
+	}
+
+	public List<RecetaInsumo> listarRecetasPorProducto(int idProducto) {
+		List<RecetaInsumo> lista = new ArrayList<>();
+		ArrayList<String[]> filas = baseDatos.consultarSql(
+				"SELECT r.id_receta, r.id_producto, r.id_insumo, i.nombre, i.unidad_base, r.cantidad_grande, r.cantidad_familiar, r.cantidad_jumbo, r.cantidad_unica, r.es_opcional, r.palabras_exclusion, r.tipo_rol "
+						+ "FROM receta_insumos r INNER JOIN insumos i ON r.id_insumo = i.id_insumo WHERE r.id_producto = ? ORDER BY r.id_receta",
+				idProducto);
+		for (String[] f : filas) {
+			lista.add(new RecetaInsumo(parseInt(f[0]), parseInt(f[1]), parseInt(f[2]), f[3], f[4],
+					parseInt(f[5]), parseInt(f[6]), parseInt(f[7]), parseInt(f[8]), parseBoolean(f[9]), f[10], f[11]));
+		}
+		return lista;
+	}
+
+	public boolean actualizarCantidadesReceta(int idReceta, int grande, int familiar, int jumbo, int unica) {
+		if (idReceta <= 0 || grande < 0 || familiar < 0 || jumbo < 0 || unica < 0) {
+			return false;
+		}
+		boolean ok = baseDatos.ejecutarActualizacion(
+				"UPDATE receta_insumos SET cantidad_grande = ?, cantidad_familiar = ?, cantidad_jumbo = ?, cantidad_unica = ? WHERE id_receta = ?",
+				grande, familiar, jumbo, unica, idReceta);
+		if (ok) {
+			sincronizarDisponibilidadProductosConReceta();
+		}
+		return ok;
+	}
+
 	public Map<Integer, List<RecetaInsumo>> listarMapaRecetas() {
 		Map<Integer, List<RecetaInsumo>> mapa = new HashMap<>();
 		ArrayList<String[]> filas = baseDatos.consultarSql(

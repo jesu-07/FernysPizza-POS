@@ -10,6 +10,7 @@ import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
 import application.Modelo.ProductoTamano;
+import application.Modelo.RecetaInsumo;
 import application.Modelo.Repartidor;
 import application.Modelo.ReporteBase;
 import application.Modelo.Subcategoria;
@@ -999,6 +1000,41 @@ public class CVista {
 	private TableColumn<MovimientoInventario, String> colMovMotivo;
 
 	@FXML
+	private ComboBox<Producto> cmbRecProducto;
+	@FXML
+	private Label lblRecResumen;
+	@FXML
+	private Button btnRecRefrescar;
+	@FXML
+	private TableView<RecetaInsumo> tblRecetas;
+	@FXML
+	private TableColumn<RecetaInsumo, String> colRecInsumo;
+	@FXML
+	private TableColumn<RecetaInsumo, String> colRecUnidad;
+	@FXML
+	private TableColumn<RecetaInsumo, Number> colRecGrande;
+	@FXML
+	private TableColumn<RecetaInsumo, Number> colRecFamiliar;
+	@FXML
+	private TableColumn<RecetaInsumo, Number> colRecJumbo;
+	@FXML
+	private TableColumn<RecetaInsumo, Number> colRecUnica;
+	@FXML
+	private TableColumn<RecetaInsumo, String> colRecRol;
+	@FXML
+	private Label lblRecInsumoSel;
+	@FXML
+	private TextField txtRecGrande;
+	@FXML
+	private TextField txtRecFamiliar;
+	@FXML
+	private TextField txtRecJumbo;
+	@FXML
+	private TextField txtRecUnica;
+	@FXML
+	private Button btnRecGuardar;
+
+	@FXML
 	private CheckBox chkDomTicketImpreso;
 	@FXML
 	private TextField txtDomTelefono;
@@ -1611,6 +1647,74 @@ public class CVista {
 
 	public TableColumn<MovimientoInventario, String> getColMovMotivo() {
 		return colMovMotivo;
+	}
+
+	public ComboBox<Producto> getCmbRecProducto() {
+		return cmbRecProducto;
+	}
+
+	public Label getLblRecResumen() {
+		return lblRecResumen;
+	}
+
+	public Button getBtnRecRefrescar() {
+		return btnRecRefrescar;
+	}
+
+	public TableView<RecetaInsumo> getTblRecetas() {
+		return tblRecetas;
+	}
+
+	public TableColumn<RecetaInsumo, String> getColRecInsumo() {
+		return colRecInsumo;
+	}
+
+	public TableColumn<RecetaInsumo, String> getColRecUnidad() {
+		return colRecUnidad;
+	}
+
+	public TableColumn<RecetaInsumo, Number> getColRecGrande() {
+		return colRecGrande;
+	}
+
+	public TableColumn<RecetaInsumo, Number> getColRecFamiliar() {
+		return colRecFamiliar;
+	}
+
+	public TableColumn<RecetaInsumo, Number> getColRecJumbo() {
+		return colRecJumbo;
+	}
+
+	public TableColumn<RecetaInsumo, Number> getColRecUnica() {
+		return colRecUnica;
+	}
+
+	public TableColumn<RecetaInsumo, String> getColRecRol() {
+		return colRecRol;
+	}
+
+	public Label getLblRecInsumoSel() {
+		return lblRecInsumoSel;
+	}
+
+	public TextField getTxtRecGrande() {
+		return txtRecGrande;
+	}
+
+	public TextField getTxtRecFamiliar() {
+		return txtRecFamiliar;
+	}
+
+	public TextField getTxtRecJumbo() {
+		return txtRecJumbo;
+	}
+
+	public TextField getTxtRecUnica() {
+		return txtRecUnica;
+	}
+
+	public Button getBtnRecGuardar() {
+		return btnRecGuardar;
 	}
 
 	public CheckBox getChkDomTicketImpreso() {
