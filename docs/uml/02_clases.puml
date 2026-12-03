@@ -101,6 +101,9 @@ package "application.Modelo" {
     class Repartidor
     class Cliente
     class MovimientoInventario
+    class Insumo
+    class RecetaInsumo
+    class MovimientoInsumo
     class TurnoCorte
     class Venta
     class DetalleVenta
@@ -117,6 +120,9 @@ package "application.Modelo" {
     EntidadBase <|-- Repartidor
     EntidadBase <|-- Cliente
     EntidadBase <|-- MovimientoInventario
+    EntidadBase <|-- Insumo
+    EntidadBase <|-- RecetaInsumo
+    EntidadBase <|-- MovimientoInsumo
     EntidadBase <|-- TurnoCorte
     EntidadBase <|-- Venta
     EntidadBase <|-- DetalleVenta
