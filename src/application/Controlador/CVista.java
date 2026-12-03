@@ -5,6 +5,7 @@ import application.Modelo.DetalleDevolucion;
 import application.Modelo.DetalleVenta;
 import application.Modelo.Devolucion;
 import application.Modelo.ExtraCatalogo;
+import application.Modelo.Insumo;
 import application.Modelo.MovimientoInventario;
 import application.Modelo.PagoCotejo;
 import application.Modelo.Producto;
@@ -885,6 +886,48 @@ public class CVista {
 	@FXML
 	private TabPane tabPaneInventario;
 	@FXML
+	private TextField txtInsBuscar;
+	@FXML
+	private ComboBox<String> cmbInsCategoria;
+	@FXML
+	private CheckBox chkInsSoloStockBajo;
+	@FXML
+	private Button btnInsRefrescar;
+	@FXML
+	private TableView<Insumo> tblInsExistencias;
+	@FXML
+	private TableColumn<Insumo, String> colInsSku;
+	@FXML
+	private TableColumn<Insumo, String> colInsNombre;
+	@FXML
+	private TableColumn<Insumo, String> colInsCategoria;
+	@FXML
+	private TableColumn<Insumo, String> colInsStock;
+	@FXML
+	private TableColumn<Insumo, String> colInsMinimo;
+	@FXML
+	private TableColumn<Insumo, String> colInsEstado;
+	@FXML
+	private Label lblInsSeleccionado;
+	@FXML
+	private Label lblInsStockInfo;
+	@FXML
+	private ComboBox<String> cmbInsTipoMovimiento;
+	@FXML
+	private Label lblInsTipoAyuda;
+	@FXML
+	private TextField txtInsCantidad;
+	@FXML
+	private ComboBox<String> cmbInsUnidadEntrada;
+	@FXML
+	private TextField txtInsMotivo;
+	@FXML
+	private Button btnInsAplicarMovimiento;
+	@FXML
+	private TextField txtInsNuevoStockMinimo;
+	@FXML
+	private Button btnInsActualizarMinimo;
+	@FXML
 	private TextField txtInvBuscar;
 	@FXML
 	private ComboBox<Categoria> cmbInvCategoria;
@@ -1344,6 +1387,90 @@ public class CVista {
 
 	public TabPane getTabPaneInventario() {
 		return tabPaneInventario;
+	}
+
+	public TextField getTxtInsBuscar() {
+		return txtInsBuscar;
+	}
+
+	public ComboBox<String> getCmbInsCategoria() {
+		return cmbInsCategoria;
+	}
+
+	public CheckBox getChkInsSoloStockBajo() {
+		return chkInsSoloStockBajo;
+	}
+
+	public Button getBtnInsRefrescar() {
+		return btnInsRefrescar;
+	}
+
+	public TableView<Insumo> getTblInsExistencias() {
+		return tblInsExistencias;
+	}
+
+	public TableColumn<Insumo, String> getColInsSku() {
+		return colInsSku;
+	}
+
+	public TableColumn<Insumo, String> getColInsNombre() {
+		return colInsNombre;
+	}
+
+	public TableColumn<Insumo, String> getColInsCategoria() {
+		return colInsCategoria;
+	}
+
+	public TableColumn<Insumo, String> getColInsStock() {
+		return colInsStock;
+	}
+
+	public TableColumn<Insumo, String> getColInsMinimo() {
+		return colInsMinimo;
+	}
+
+	public TableColumn<Insumo, String> getColInsEstado() {
+		return colInsEstado;
+	}
+
+	public Label getLblInsSeleccionado() {
+		return lblInsSeleccionado;
+	}
+
+	public Label getLblInsStockInfo() {
+		return lblInsStockInfo;
+	}
+
+	public ComboBox<String> getCmbInsTipoMovimiento() {
+		return cmbInsTipoMovimiento;
+	}
+
+	public Label getLblInsTipoAyuda() {
+		return lblInsTipoAyuda;
+	}
+
+	public TextField getTxtInsCantidad() {
+		return txtInsCantidad;
+	}
+
+	public ComboBox<String> getCmbInsUnidadEntrada() {
+		return cmbInsUnidadEntrada;
+	}
+
+	public TextField getTxtInsMotivo() {
+		return txtInsMotivo;
+	}
+
+	public Button getBtnInsAplicarMovimiento() {
+		return btnInsAplicarMovimiento;
+	}
+
+	public TextField getTxtInsNuevoStockMinimo() {
+		return txtInsNuevoStockMinimo;
+	}
+
+	public Button getBtnInsActualizarMinimo() {
+		return btnInsActualizarMinimo;
 	}
 
 	public TextField getTxtInvBuscar() {
